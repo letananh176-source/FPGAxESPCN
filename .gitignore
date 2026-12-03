@@ -1,0 +1,6 @@
+/ai/data/
+/ai/checkpoints/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
