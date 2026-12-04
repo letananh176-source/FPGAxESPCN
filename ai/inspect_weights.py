@@ -9,7 +9,7 @@ import torch
 
 
 ai_dir = Path(__file__).resolve().parent
-checkpoint = ai_dir / "checkpoints" / "espcn_x2_epoch_01.pth"
+checkpoint = ai_dir / "checkpoints" / "espcn_x2_best.pth"
 
 # Đọc các tensor theo tên, ví dụ "conv1.weight" và "conv1.bias".
 params = torch.load(checkpoint, map_location="cpu", weights_only=True)
@@ -20,7 +20,7 @@ for name, tensor in params.items():
 
 # Conv1 nhận một kênh Y.
 # [0, 0] chọn bộ lọc đầu ra số 0 và kênh đầu vào số 0.
-print("\n9 trọng số của bộ lọc đầu tiên:")
+print("\n9 trọng số của bộ:")
 print(params["conv1.weight"][0, 0])
 
 print("\nBias của bộ lọc đó:")
