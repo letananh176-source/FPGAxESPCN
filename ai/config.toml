@@ -58,6 +58,6 @@ crop_height = 0
 
 [predict]
 checkpoint = "checkpoints/espcn_x2_best.pth"  # File .pth dùng để phóng ảnh.
-input_image = "data/DIV2K_valid_HR/inputimage.png" # Ảnh đầu vào cần phóng ×2, ví dụ "/Users/me/Pictures/cat.jpg".
-output_image = "samples/inputimage_x2.png"    # Tên và đường dẫn ảnh kết quả. PNG lưu được kênh trong suốt.
+input_image = "data/Set5_HR/tan.png" # Ảnh đầu vào cần phóng ×2, ví dụ "/Users/me/Pictures/cat.jpg".
+output_image = "samples/tan_x2.png"    # Tên và đường dẫn ảnh kết quả. PNG lưu được kênh trong suốt.
 device = "cpu"                               # Thiết bị dự đoán, cũng có thể chọn "auto", "mps" hoặc "cuda".
