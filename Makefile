@@ -1,0 +1,17 @@
+.DEFAULT_GOAL := help
+
+PYTHON ?= ai/.venv/bin/python
+CONFIG ?= ai/config.toml
+
+.PHONY: help train evaluate test predict
+
+help:
+	@printf '%s\n' \
+		'make train      Huấn luyện ESPCN' \
+		'make evaluate   Đo PSNR trên tập validation' \
+		'make test       Đo PSNR theo cấu hình [test]' \
+		'make predict    Phóng ảnh ×2' \
+		'make predict CONFIG=ai/lan_02.toml    Dùng cấu hình khác'
+
+train evaluate test predict:
+	"$(PYTHON)" -m ai.run "$@" --config "$(CONFIG)"
