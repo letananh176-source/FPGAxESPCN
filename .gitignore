@@ -1,5 +1,7 @@
 /ai/data/
 /ai/checkpoints/
+/ai/runs/
+/ai/samples/*_x2.png
 .venv/
 __pycache__/
 *.pyc

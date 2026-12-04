@@ -1,0 +1,63 @@
+# Đường dẫn tương đối tính từ thư mục chứa file TOML này.
+# Ví dụ "checkpoints/best.pth" trong file này trỏ đến ai/checkpoints/best.pth.
+
+[train]
+images_dir = "data/DIV2K_train_HR" # Thư mục ảnh HR để tạo các cặp LR–HR.
+image_pattern = "*"                # Lọc tên ảnh trong thư mục, ví dụ "*.png" hoặc "canh_*".
+max_images = 0                     # Lấy tối đa N ảnh đầu theo thứ tự tên, 0 = tất cả ảnh khớp bộ lọc.
+patches_per_image = 1              # Số vùng cắt ngẫu nhiên lấy từ mỗi ảnh trong một epoch.
+patch_size = 64                    # Cạnh vùng HR tính bằng pixel, dùng số chẵn. 64 tạo LR 32×32.
+epochs = 10                        # Tổng số epoch mục tiêu, kể cả các epoch đã chạy khi resume.
+batch_size = 16                    # Số cặp LR–HR trong mỗi lần cập nhật tham số.
+learning_rate = 0.001              # Tốc độ học Adam cho lượt mới. Resume dùng tốc độ đã lưu.
+scheduler_milestones = []          # Giảm LR sau các epoch này, ví dụ [10, 15]. [] giữ LR cố định.
+scheduler_gamma = 0.1              # Nhân LR với hệ số này tại mỗi mốc. Resume dùng lịch đã lưu.
+seed = 42                          # Seed cho khởi tạo, xáo trộn và cắt ảnh khi bắt đầu.
+device = "auto"                    # "auto", "cpu", "mps" (Mac) hoặc "cuda" (NVIDIA).
+output_dir = "runs/espcn_x2"       # Nơi ghi best.pth, last.pth và metrics.csv.
+init_weights = ""                  # Bắt đầu từ trọng số .pth có sẵn, tạo Adam mới.
+resume_from = ""                   # Train tiếp với Adam đã lưu, ví dụ "runs/espcn_x2/last.pth".
+# Để cả hai đường dẫn trống khi train từ đầu. Khi nạp checkpoint, chọn một trong hai.
+
+[validation]
+# Train dùng nhóm này sau mỗi epoch để chọn best.pth theo PSNR trung bình.
+images_dir = "data/DIV2K_valid_HR" # Thư mục ảnh HR đối chiếu.
+image_pattern = "*.png"            # Lọc theo tên file khi đo nhiều ảnh.
+image = ""                         # Nhập đường dẫn ảnh HR để chỉ đo ảnh đó.
+first_id = 801                     # ID đầu dải DIV2K, tính cả hai đầu. Đặt cả hai ID = 0 để bỏ lọc.
+last_id = 900                      # ID cuối dải, ví dụ 900 chọn đến 0900.png.
+max_images = 0                     # Giới hạn số ảnh sau lọc, 0 = tất cả ảnh đã chọn.
+crop_width = 640                   # Chiều rộng vùng giữa trên ảnh HR, tính bằng pixel.
+crop_height = 480                  # Chiều cao vùng giữa. Đặt cả hai kích thước = 0 để đo toàn ảnh.
+
+[evaluate]
+# Lệnh evaluate dùng nhóm này. Chọn cùng ảnh và vùng cắt với validation để đối chiếu kết quả.
+checkpoint = "checkpoints/espcn_x2_best.pth" # File .pth để đo, ví dụ "runs/espcn_x2/best.pth".
+device = "cpu"                     # Thiết bị dùng để đo, cũng có thể chọn "auto", "mps" hoặc "cuda".
+images_dir = "data/DIV2K_valid_HR" # Thư mục ảnh HR làm đáp án cho phép đo.
+image_pattern = "*.png"            # Lọc tên ảnh, ví dụ "*.jpg" hoặc "*" cho nhiều định dạng.
+image = ""                         # Muốn đo một ảnh, điền đường dẫn, ví dụ "data/DIV2K_valid_HR/0801.png".
+first_id = 801                     # ID đầu dải tên ảnh dạng số. Dùng 0 và last_id = 0 cho dataset tự đặt tên.
+last_id = 900                      # ID cuối dải, tính cả ảnh ở hai đầu.
+max_images = 0                     # 0 = tất cả ảnh đã chọn. Dùng 5 để đo nhanh tối đa 5 ảnh.
+crop_width = 640                   # Chiều rộng vùng HR ở giữa ảnh, dùng số chẵn.
+crop_height = 480                  # Chiều cao vùng HR, dùng số chẵn. Đặt cả hai = 0 để đo toàn ảnh.
+
+[test]
+# Chạy sau khi đã chọn checkpoint theo validation. LR được tạo từ Set5 HR bằng bicubic ×2.
+checkpoint = "checkpoints/espcn_x2_best.pth"
+device = "cpu"
+images_dir = "data/Set5_HR"
+image_pattern = "*.png"
+image = ""
+first_id = 0
+last_id = 0
+max_images = 0
+crop_width = 0
+crop_height = 0
+
+[predict]
+checkpoint = "checkpoints/espcn_x2_best.pth"  # File .pth dùng để phóng ảnh.
+input_image = "data/DIV2K_valid_HR/inputimage.png" # Ảnh đầu vào cần phóng ×2, ví dụ "/Users/me/Pictures/cat.jpg".
+output_image = "samples/inputimage_x2.png"    # Tên và đường dẫn ảnh kết quả. PNG lưu được kênh trong suốt.
+device = "cpu"                               # Thiết bị dự đoán, cũng có thể chọn "auto", "mps" hoặc "cuda".

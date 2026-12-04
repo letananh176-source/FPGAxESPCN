@@ -31,7 +31,10 @@ class ESPCN(nn.Module):
 if __name__ == "__main__":
     from pathlib import Path
     from torch.utils.data import DataLoader
-    from dataset import DIV2KTrainDataset
+    if __package__:
+        from .dataset import DIV2KTrainDataset
+    else:
+        from dataset import DIV2KTrainDataset
 
     # Lấy một batch thật bằng bộ đọc dữ liệu đã viết ở bước 9.
     ai_dir = Path(__file__).resolve().parent
