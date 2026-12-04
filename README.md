@@ -2,13 +2,59 @@
 
 ESPCN phóng ảnh ×2 bằng cách dự đoán kênh độ sáng Y. Bạn chọn dataset, số ảnh, số epoch, checkpoint và ảnh đầu vào trong [ai/config.toml](ai/config.toml). Mỗi dòng có chú thích tiếng Việt.
 
-## Chạy từ thư mục dự án
+## Chạy bằng Makefile
+
+Mở Terminal và chuyển vào **thư mục gốc `FPGAxESPCN/`**, nơi có file `Makefile`, `requirements.txt` và thư mục `ai/`. Thay `~/FPGAxESPCN` bằng đường dẫn thực tế đến dự án trên máy bạn.
+
+```bash
+cd ~/FPGAxESPCN
+ls Makefile
+make help
+```
+
+Nếu đang ở thư mục khác, dùng `make -C` để chỉ định thư mục gốc của dự án.
+
+```bash
+make -C "$HOME/FPGAxESPCN" help
+```
+
+### Cài môi trường trên máy mới
+
+Cần có `make` và Python 3.11 trở lên. Chạy hai lệnh sau từ thư mục gốc để tạo môi trường và cài thư viện.
+
+```bash
+python3 -m venv ai/.venv
+ai/.venv/bin/python -m pip install -r requirements.txt
+```
+
+Makefile gọi trực tiếp `ai/.venv/bin/python` và dùng `ai/config.toml` theo mặc định. Trước khi chạy tác vụ, trỏ cấu hình tới dataset, checkpoint hoặc ảnh đầu vào có trên máy bạn.
+
+### Các lệnh `make`
+
+| Lệnh | Tác dụng |
+|---|---|
+| `make` hoặc `make help` | Hiển thị danh sách lệnh. |
+| `make train` | Huấn luyện ESPCN theo `[train]` và `[validation]`. Lưu checkpoint và `metrics.csv` vào thư mục `output_dir`. |
+| `make evaluate` | Đo PSNR theo `[evaluate]`, mặc định trên tập validation DIV2K. |
+| `make test` | Đo PSNR theo `[test]`. Mặc định đo mọi ảnh `*.png` trong `ai/data/Set5_HR`. |
+| `make predict` | Phóng ảnh ×2 theo `[predict]`, mặc định lưu vào `ai/samples/tan_x2.png`. |
+
+Để dùng cấu hình khác, sao chép `ai/config.toml` thành `ai/lan_02.toml`, chỉnh bản sao rồi truyền `CONFIG`. Để dùng Python khác, truyền `PYTHON` với tên lệnh hoặc đường dẫn tới trình thông dịch đã cài các thư viện trong `requirements.txt`.
+
+```bash
+make predict CONFIG=ai/lan_02.toml
+make predict PYTHON=python3
+```
+
+Bạn có thể dùng `CONFIG` và `PYTHON` với cả bốn lệnh `train`, `evaluate`, `test` và `predict`.
+
+## Chạy trực tiếp bằng Python
 
 ```bash
 cd ~/FPGAxESPCN
 source ai/.venv/bin/activate
 
-python -m ai.run predict    # Phóng ảnh, mặc định lưu vào ai/samples/inputimage_x2.png
+python -m ai.run predict    # Phóng ảnh, mặc định lưu vào ai/samples/tan_x2.png
 python -m ai.run evaluate   # Đo PSNR trên DIV2K validation
 python -m ai.run test       # Đo PSNR trên Set5 độc lập
 python -m ai.run train      # Train, lưu checkpoint và lịch sử
@@ -19,14 +65,6 @@ Chọn **một lệnh** theo công việc. Bạn có thể chạy `predict` và 
 Trong VS Code, chọn interpreter `ai/.venv/bin/python`, mở `ai/run.py`, đổi `MODE` thành `"train"`, `"evaluate"`, `"test"` hoặc `"predict"`, rồi bấm ▶. Khi chạy file trực tiếp mà không truyền lệnh, chương trình dùng `MODE` (mặc định `"predict"`).
 
 Bạn cũng có thể mở một trong ba file `ai/scripts/train.py`, `ai/scripts/evaluate.py`, `ai/scripts/predict.py` rồi bấm ▶ để chạy ngay tác vụ tương ứng với `ai/config.toml`.
-
-Trên máy mới, dùng Python 3.11 trở lên để tạo môi trường và cài thư viện.
-
-```bash
-python3 -m venv ai/.venv
-source ai/.venv/bin/activate
-python -m pip install -r requirements.txt
-```
 
 Trên máy mới, trỏ các đường dẫn ảnh tới dataset HR của bạn. Để đo hoặc phóng thử, chọn checkpoint ESPCN ×2 đã sao chép sang máy, hoặc dùng `best.pth` từ lượt train mới.
 
@@ -46,7 +84,7 @@ Trên máy mới, trỏ các đường dẫn ảnh tới dataset HR của bạn.
 | Báo điểm trên tập test độc lập | `[test]` | Chọn `checkpoint` sau khi xem điểm validation. Mặc định `images_dir` trỏ tới `data/Set5_HR`. |
 | Phóng thử một ảnh | `[predict]` | Đổi `checkpoint`, `input_image` và `output_image`. |
 
-Để lưu nhiều bộ thông số, sao chép `ai/config.toml` thành `ai/lan_02.toml`, sửa bản sao rồi chạy `python -m ai.run train --config ai/lan_02.toml`. Tùy chọn `--config` cũng dùng được với `evaluate`, `test` và `predict`.
+Khi chạy trực tiếp bằng Python, dùng `--config` để chọn file TOML khác, ví dụ `python -m ai.run train --config ai/lan_02.toml`. Tùy chọn này cũng dùng được với `evaluate`, `test` và `predict`.
 
 ## Train mới và train tiếp
 
@@ -81,7 +119,7 @@ Muốn đo hoặc thử mô hình mới, đổi trường `checkpoint` trong **c
 - Để đo toàn ảnh, đặt cả `crop_width = 0` và `crop_height = 0`. Với ảnh có chiều lẻ, vùng đo lấy kích thước chẵn để tạo cặp ×2.
 - Để so hai checkpoint, chạy `evaluate` hai lần trên cùng ảnh và vùng cắt, chỉ đổi `[evaluate].checkpoint`.
 
-Để báo kết quả trên **Set5**, giải nén [Set5_HR.tar.gz](https://huggingface.co/datasets/eugenesiow/Set5/resolve/main/data/Set5_HR.tar.gz) vào `ai/data` để có thư mục `ai/data/Set5_HR` chứa năm ảnh PNG. Sau khi chọn checkpoint theo validation, trỏ `[test].checkpoint` tới file đó và chạy `python -m ai.run test`. Mặc định lệnh tạo LR ×2 bằng bicubic từ kênh Y của ảnh HR rồi cho ESPCN và bicubic phóng cùng ảnh LR. Điểm là trung bình PSNR Y trên toàn vùng ảnh chẵn. Khi đối chiếu với bài báo, kiểm tra cách tạo LR và quy ước cắt biên của bài báo.
+Để báo kết quả trên **Set5**, giải nén [Set5_HR.tar.gz](https://huggingface.co/datasets/eugenesiow/Set5/resolve/main/data/Set5_HR.tar.gz) vào `ai/data` để có thư mục `ai/data/Set5_HR` chứa năm ảnh PNG. Sau khi chọn checkpoint theo validation, trỏ `[test].checkpoint` tới file đó và chạy `make test` hoặc `python -m ai.run test`. Mặc định lệnh tạo LR ×2 bằng bicubic từ kênh Y của ảnh HR rồi cho ESPCN và bicubic phóng cùng ảnh LR. Điểm là trung bình PSNR Y trên toàn vùng ảnh chẵn. Khi đối chiếu với bài báo, kiểm tra cách tạo LR và quy ước cắt biên của bài báo.
 
 **Thử ảnh** dùng ảnh đầu vào ở kích thước gốc. Đặt `[predict].input_image` thành đường dẫn ảnh muốn phóng và `[predict].output_image` thành đường dẫn ảnh kết quả. Ví dụ ảnh 421×315 cho kết quả 842×630. Với ảnh màu, mạng phóng kênh Y, hai kênh màu được phóng bằng bicubic rồi ghép lại thành ảnh màu.
 
