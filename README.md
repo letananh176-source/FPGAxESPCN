@@ -37,7 +37,7 @@ Makefile gọi trực tiếp `ai/.venv/bin/python` và dùng `ai/config.toml` th
 | `make train` | Huấn luyện ESPCN theo `[train]` và `[validation]`. Lưu checkpoint và `metrics.csv` vào thư mục `output_dir`. |
 | `make evaluate` | Đo PSNR theo `[evaluate]`, mặc định trên tập validation DIV2K. |
 | `make test` | Đo PSNR theo `[test]`. Mặc định đo mọi ảnh `*.png` trong `ai/data/Set5_HR`. |
-| `make predict` | Phóng ảnh ×2 theo `[predict]`, mặc định lưu vào `ai/samples/tan_x2.png`. |
+| `make predict` | Phóng và so sánh ảnh ×2 theo `[predict]`, mặc định lưu dưới `ai/runs/predict/`. |
 | `make weights` | In toàn bộ trọng số và bias từ checkpoint trong `[weights]`. |
 
 Để dùng cấu hình khác, sao chép `ai/config.toml` thành `ai/lan_02.toml`, chỉnh bản sao rồi truyền `CONFIG`. Để dùng Python khác, truyền `PYTHON` với tên lệnh hoặc đường dẫn tới trình thông dịch đã cài các thư viện trong `requirements.txt`.
@@ -55,7 +55,7 @@ Bạn có thể dùng `CONFIG` và `PYTHON` với `train`, `evaluate`, `test`, `
 cd ~/FPGAxESPCN
 source ai/.venv/bin/activate
 
-python -m ai.run predict    # Phóng ảnh, mặc định lưu vào ai/samples/tan_x2.png
+python -m ai.run predict    # Phóng và so sánh ảnh ×2
 python -m ai.run evaluate   # Đo PSNR trên DIV2K validation
 python -m ai.run test       # Đo PSNR trên Set5 độc lập
 python -m ai.run train      # Train, lưu checkpoint và lịch sử
@@ -83,7 +83,7 @@ Trên máy mới, trỏ các đường dẫn ảnh tới dataset HR của bạn.
 | Đo một checkpoint trên một ảnh | `[evaluate]` | Chọn `checkpoint`, điền đường dẫn ảnh HR vào `image`. |
 | Đo trên một thư mục | `[evaluate]` | Đặt `image = ""`, chọn `images_dir` và `image_pattern`. Đặt `first_id = 0`, `last_id = 0` để dùng cả tên ảnh tùy ý. |
 | Báo điểm trên tập test độc lập | `[test]` | Chọn `checkpoint` sau khi xem điểm validation. Mặc định `images_dir` trỏ tới `data/Set5_HR`. |
-| Phóng thử một ảnh | `[predict]` | Đổi `checkpoint`, `input_image` và `output_image`. |
+| Phóng thử và so sánh một ảnh | `[predict]` | Chọn `input_image`, checkpoint chính, `algorithms` và `output_dir`. Thêm checkpoint vào `[predict.extra_checkpoints]`. |
 | Xem toàn bộ trọng số và bias | `[weights]` | Đặt `checkpoint` thành đường dẫn tới file `.pth` cần xem. |
 
 Khi chạy trực tiếp bằng Python, dùng `--config` để chọn file TOML khác, ví dụ `python -m ai.run train --config ai/lan_02.toml`. Tùy chọn này cũng dùng được với `evaluate`, `test` và `predict`.
@@ -123,6 +123,12 @@ Muốn đo hoặc thử mô hình mới, đổi trường `checkpoint` trong **c
 
 Để báo kết quả trên **Set5**, giải nén [Set5_HR.tar.gz](https://huggingface.co/datasets/eugenesiow/Set5/resolve/main/data/Set5_HR.tar.gz) vào `ai/data` để có thư mục `ai/data/Set5_HR` chứa năm ảnh PNG. Sau khi chọn checkpoint theo validation, trỏ `[test].checkpoint` tới file đó và chạy `make test` hoặc `python -m ai.run test`. Mặc định lệnh tạo LR ×2 bằng bicubic từ kênh Y của ảnh HR rồi cho ESPCN và bicubic phóng cùng ảnh LR. Điểm là trung bình PSNR Y trên toàn vùng ảnh chẵn. Khi đối chiếu với bài báo, kiểm tra cách tạo LR và quy ước cắt biên của bài báo.
 
-**Thử ảnh** dùng ảnh đầu vào ở kích thước gốc. Đặt `[predict].input_image` thành đường dẫn ảnh muốn phóng và `[predict].output_image` thành đường dẫn ảnh kết quả. Ví dụ ảnh 421×315 cho kết quả 842×630. Với ảnh màu, mạng phóng kênh Y, hai kênh màu được phóng bằng bicubic rồi ghép lại thành ảnh màu.
+**Thử ảnh** dùng ảnh LR ở kích thước gốc. Ví dụ ảnh 421×315 cho kết quả 842×630. Với ảnh màu, ESPCN phóng kênh Y và dùng Bicubic cho hai kênh màu. Các thuật toán nội suy chạy trực tiếp trên ảnh đầu vào. Ảnh PNG giữ kênh trong suốt.
+
+Mỗi lần chạy `make predict` tạo một thư mục mới trong `[predict].output_dir`. Mở `comparison.png` để xem ảnh LR và các ảnh SR cạnh nhau, kèm cùng một vùng chi tiết. Thư mục có `input_lr.png`, ảnh `*_x2.png` của từng phương pháp và `metrics.csv`. Cột `elapsed_ms` đo một lần xử lý ảnh trong bộ nhớ, tách khỏi thời gian nạp checkpoint và ghi file.
+
+- Đổi `[predict].checkpoint` để chọn checkpoint ESPCN chính. Thêm dòng như `espcn_old = "checkpoints/espcn_x2_best.pth"` dưới `[predict.extra_checkpoints]` để đối chiếu thêm phiên bản. Danh sách `algorithms` nhận `nearest`, `bilinear`, `bicubic` và `lanczos`.
+- Điền `reference_image` nếu có ảnh HR cùng cảnh, căn chỉnh với LR và đúng kích thước ×2. Kết quả sẽ có `reference_hr.png`, PSNR, SSIM và MAE trên kênh Y. Các cột chất lượng để trống khi thiếu ảnh HR.
+- Cấu hình cũ dùng `output_image` vẫn xuất một ảnh ESPCN vào đường dẫn đó.
 
 Mã xử lý ba lệnh nằm trong [ai/scripts/](ai/scripts/). [ai/model.py](ai/model.py) định nghĩa mạng và [ai/dataset.py](ai/dataset.py) tạo cặp LR–HR để train.

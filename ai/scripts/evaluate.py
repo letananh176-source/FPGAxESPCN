@@ -11,15 +11,10 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from ai.dataset import image_luma, image_paths
+from ai.metrics import psnr
 from ai.model import ESPCN
 from ai.runtime import choose_device, load_weights
 from ai.scripts.predict import upscale_luma
-
-
-def psnr(prediction, reference):
-    error = np.asarray(prediction, dtype=np.float64) - np.asarray(reference, dtype=np.float64)
-    mse = np.mean(error ** 2)
-    return math.inf if mse == 0 else 10 * math.log10(255 ** 2 / mse)
 
 
 def validation_paths(section):

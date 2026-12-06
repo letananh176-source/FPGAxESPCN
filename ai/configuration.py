@@ -11,6 +11,10 @@ IMAGE_SELECTION = {
 }
 SCORING = {**IMAGE_SELECTION, "checkpoint": str, "device": str}
 TRAIN_DEFAULTS = {"scheduler_milestones": [], "scheduler_gamma": 0.1}
+PREDICT_DEFAULTS = {
+    "output_dir": "", "output_image": "", "reference_image": "",
+    "algorithms": ["bicubic", "lanczos"], "extra_checkpoints": {},
+}
 SECTIONS = {
     "train": {
         "images_dir": str, "image_pattern": str, "max_images": int,
@@ -22,13 +26,18 @@ SECTIONS = {
     "validation": IMAGE_SELECTION,
     "evaluate": SCORING,
     "test": SCORING,
-    "predict": {"input_image": str, "output_image": str, "checkpoint": str, "device": str},
+    "predict": {
+        "input_image": str, "checkpoint": str, "device": str,
+        "output_dir": str, "output_image": str, "reference_image": str,
+        "algorithms": list, "extra_checkpoints": dict,
+    },
     "weights": {"checkpoint": str},
 }
 PATH_KEYS = {
     "images_dir", "image", "checkpoint", "output_dir", "init_weights", "resume_from",
-    "input_image", "output_image",
+    "input_image", "output_image", "reference_image",
 }
+OPTIONAL_PREDICT_PATHS = {"output_dir", "output_image", "reference_image"}
 
 
 def read_config(path, mode):
@@ -46,6 +55,8 @@ def read_config(path, mode):
             raise ValueError(f"Thiếu mục [{name}] trong {path}")
         if name == "train":
             section = config[name] = {**TRAIN_DEFAULTS, **section}
+        if name == "predict":
+            section = config[name] = {**PREDICT_DEFAULTS, **section}
         schema = SECTIONS[name]
         for key in section.keys() - schema.keys():
             raise ValueError(f"Tham số [{name}].{key} không có trong cấu hình ESPCN.")
@@ -59,11 +70,26 @@ def read_config(path, mode):
             value = section[key]
             if type(value) is not kind and not (kind is float and type(value) is int):
                 label = {int: "số nguyên", float: "số", str: "chuỗi trong dấu ngoặc kép",
-                         list: "danh sách trong dấu ngoặc vuông"}[kind]
+                         list: "danh sách trong dấu ngoặc vuông", dict: "bảng TOML"}[kind]
                 raise ValueError(f"[{name}].{key} phải là {label}.")
             if key in PATH_KEYS:
                 if value:
                     section[key] = (path.parent / Path(value).expanduser()).resolve()
-                elif key not in {"image", "resume_from", "init_weights"}:
+                elif key not in {"image", "resume_from", "init_weights"} and not (
+                    name == "predict" and key in OPTIONAL_PREDICT_PATHS
+                ):
                     raise ValueError(f"Hãy điền đường dẫn cho [{name}].{key} trong {path}.")
+
+    if mode == "predict":
+        predict = config["predict"]
+        if predict["output_dir"] and predict["output_image"]:
+            raise ValueError("Trong [predict], chỉ chọn một trong hai mục output_dir và output_image.")
+        if not (predict["output_dir"] or predict["output_image"]):
+            predict["output_dir"] = path.parent / "runs" / "predict"
+        extra_checkpoints = {}
+        for label, checkpoint in predict["extra_checkpoints"].items():
+            if not isinstance(checkpoint, str) or not checkpoint.strip():
+                raise ValueError(f"Hãy điền đường dẫn cho [predict.extra_checkpoints].{label}.")
+            extra_checkpoints[label] = (path.parent / Path(checkpoint).expanduser()).resolve()
+        predict["extra_checkpoints"] = extra_checkpoints
     return config
