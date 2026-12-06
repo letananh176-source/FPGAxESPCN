@@ -1,7 +1,9 @@
-"""Xem tensor trọng số của checkpoint đã chọn cho predict."""
+"""In toàn bộ trọng số và bias của checkpoint ESPCN ×2."""
 
 import argparse
 from pathlib import Path
+
+import numpy as np
 
 if __package__:
     from .run import DEFAULT_CONFIG, read_config
@@ -17,17 +19,20 @@ def main():
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="Đường dẫn file TOML")
     parser.add_argument("--checkpoint", type=Path, help="Chọn trực tiếp một file .pth")
     args = parser.parse_args()
-    path = args.checkpoint or read_config(args.config, "predict")["predict"]["checkpoint"]
-    model = ESPCN()
-    load_weights(model, path)
+    try:
+        path = args.checkpoint or read_config(args.config, "weights")["weights"]["checkpoint"]
+        model = ESPCN()
+        load_weights(model, path)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"Lỗi: {exc}\n")
+
     params = model.state_dict()
     print(f"Checkpoint: {path}")
+    print(f"Tổng số tham số: {sum(tensor.numel() for tensor in params.values())}")
     for name, tensor in params.items():
-        print(f"{name:12}  {tuple(tensor.shape)}")
-    print("\n9 trọng số của bộ lọc đầu tiên:")
-    print(params["conv1.weight"][0, 0])
-    print("\nBias của bộ lọc đó:")
-    print(params["conv1.bias"][0].item())
+        values = tensor.numpy()
+        print(f"\n{name}  {values.shape}")
+        print(np.array2string(values, threshold=values.size, floatmode="unique"))
 
 
 if __name__ == "__main__":

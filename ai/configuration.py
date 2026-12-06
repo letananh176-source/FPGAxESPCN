@@ -23,6 +23,7 @@ SECTIONS = {
     "evaluate": SCORING,
     "test": SCORING,
     "predict": {"input_image": str, "output_image": str, "checkpoint": str, "device": str},
+    "weights": {"checkpoint": str},
 }
 PATH_KEYS = {
     "images_dir", "image", "checkpoint", "output_dir", "init_weights", "resume_from",
@@ -34,6 +35,10 @@ def read_config(path, mode):
     path = Path(path).expanduser().resolve()
     with path.open("rb") as handle:
         config = tomllib.load(handle)
+
+    # Các cấu hình cũ chọn checkpoint để xem trọng số trong [predict].
+    if mode == "weights" and "weights" not in config and isinstance(config.get("predict"), dict):
+        config["weights"] = {"checkpoint": config["predict"].get("checkpoint", "")}
 
     for name in (("train", "validation") if mode == "train" else (mode,)):
         section = config.get(name)

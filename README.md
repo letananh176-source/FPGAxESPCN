@@ -38,6 +38,7 @@ Makefile gọi trực tiếp `ai/.venv/bin/python` và dùng `ai/config.toml` th
 | `make evaluate` | Đo PSNR theo `[evaluate]`, mặc định trên tập validation DIV2K. |
 | `make test` | Đo PSNR theo `[test]`. Mặc định đo mọi ảnh `*.png` trong `ai/data/Set5_HR`. |
 | `make predict` | Phóng ảnh ×2 theo `[predict]`, mặc định lưu vào `ai/samples/tan_x2.png`. |
+| `make weights` | In toàn bộ trọng số và bias từ checkpoint trong `[weights]`. |
 
 Để dùng cấu hình khác, sao chép `ai/config.toml` thành `ai/lan_02.toml`, chỉnh bản sao rồi truyền `CONFIG`. Để dùng Python khác, truyền `PYTHON` với tên lệnh hoặc đường dẫn tới trình thông dịch đã cài các thư viện trong `requirements.txt`.
 
@@ -46,7 +47,7 @@ make predict CONFIG=ai/lan_02.toml
 make predict PYTHON=python3
 ```
 
-Bạn có thể dùng `CONFIG` và `PYTHON` với cả bốn lệnh `train`, `evaluate`, `test` và `predict`.
+Bạn có thể dùng `CONFIG` và `PYTHON` với `train`, `evaluate`, `test`, `predict` và `weights`.
 
 ## Chạy trực tiếp bằng Python
 
@@ -83,6 +84,7 @@ Trên máy mới, trỏ các đường dẫn ảnh tới dataset HR của bạn.
 | Đo trên một thư mục | `[evaluate]` | Đặt `image = ""`, chọn `images_dir` và `image_pattern`. Đặt `first_id = 0`, `last_id = 0` để dùng cả tên ảnh tùy ý. |
 | Báo điểm trên tập test độc lập | `[test]` | Chọn `checkpoint` sau khi xem điểm validation. Mặc định `images_dir` trỏ tới `data/Set5_HR`. |
 | Phóng thử một ảnh | `[predict]` | Đổi `checkpoint`, `input_image` và `output_image`. |
+| Xem toàn bộ trọng số và bias | `[weights]` | Đặt `checkpoint` thành đường dẫn tới file `.pth` cần xem. |
 
 Khi chạy trực tiếp bằng Python, dùng `--config` để chọn file TOML khác, ví dụ `python -m ai.run train --config ai/lan_02.toml`. Tùy chọn này cũng dùng được với `evaluate`, `test` và `predict`.
 

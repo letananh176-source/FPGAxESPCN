@@ -2,7 +2,7 @@
 # Ví dụ "checkpoints/best.pth" trong file này trỏ đến ai/checkpoints/best.pth.
 
 [train]
-images_dir = "data/DIV2K_train_HR" # Thư mục ảnh HR để tạo các cặp LR–HR.
+images_dir = "data/DF2K_train_HR" # Thư mục ảnh HR để tạo các cặp LR–HR.
 image_pattern = "*"                # Lọc tên ảnh trong thư mục, ví dụ "*.png" hoặc "canh_*".
 max_images = 0                     # Lấy tối đa N ảnh đầu theo thứ tự tên, 0 = tất cả ảnh khớp bộ lọc.
 patches_per_image = 1              # Số vùng cắt ngẫu nhiên lấy từ mỗi ảnh trong một epoch.
@@ -14,7 +14,7 @@ scheduler_milestones = []          # Giảm LR sau các epoch này, ví dụ [10
 scheduler_gamma = 0.1              # Nhân LR với hệ số này tại mỗi mốc. Resume dùng lịch đã lưu.
 seed = 42                          # Seed cho khởi tạo, xáo trộn và cắt ảnh khi bắt đầu.
 device = "auto"                    # "auto", "cpu", "mps" (Mac) hoặc "cuda" (NVIDIA).
-output_dir = "runs/espcn_x2"       # Nơi ghi best.pth, last.pth và metrics.csv.
+output_dir = "runs/espcn_x2_df2k"       # Nơi ghi best.pth, last.pth và metrics.csv.
 init_weights = ""                  # Bắt đầu từ trọng số .pth có sẵn, tạo Adam mới.
 resume_from = ""                   # Train tiếp với Adam đã lưu, ví dụ "runs/espcn_x2/last.pth".
 # Để cả hai đường dẫn trống khi train từ đầu. Khi nạp checkpoint, chọn một trong hai.
@@ -45,7 +45,7 @@ crop_height = 480                  # Chiều cao vùng HR, dùng số chẵn. Đ
 
 [test]
 # Chạy sau khi đã chọn checkpoint theo validation. LR được tạo từ Set5 HR bằng bicubic ×2.
-checkpoint = "checkpoints/espcn_x2_best.pth"
+checkpoint = "runs/espcn_x2_df2k/best.pth"
 device = "cpu"
 images_dir = "data/Set5_HR"
 image_pattern = "*.png"
@@ -57,7 +57,10 @@ crop_width = 0
 crop_height = 0
 
 [predict]
-checkpoint = "checkpoints/espcn_x2_best.pth"  # File .pth dùng để phóng ảnh.
-input_image = "data/Set5_HR/tan.png" # Ảnh đầu vào cần phóng ×2, ví dụ "/Users/me/Pictures/cat.jpg".
-output_image = "samples/tan_x2.png"    # Tên và đường dẫn ảnh kết quả. PNG lưu được kênh trong suốt.
-device = "cpu"                               # Thiết bị dự đoán, cũng có thể chọn "auto", "mps" hoặc "cuda".
+checkpoint = "runs/espcn_x2_df2k/best.pth"  # File .pth dùng để phóng ảnh.
+input_image = "data/Set5_HR/test.png" # Ảnh đầu vào cần phóng ×2, ví dụ "/Users/me/Pictures/cat.jpg".
+output_image = "samples/001_test_x2.png"    # Tên và đường dẫn ảnh kết quả. PNG lưu được kênh trong suốt.
+device = "auto"                               # Thiết bị dự đoán, cũng có thể chọn "auto", "mps" hoặc "cuda".
+
+[weights]
+checkpoint = "runs/espcn_x2_df2k/best.pth"      # File .pth để in toàn bộ trọng số và bias bằng make weights.
