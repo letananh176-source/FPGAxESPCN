@@ -58,11 +58,11 @@ crop_height = 0
 
 [predict]
 checkpoint = "runs/espcn_x2_df2k/best.pth"  # File .pth dùng để phóng ảnh.
-input_image = "data/Set5_HR/test.png" # Ảnh đầu vào cần phóng ×2, ví dụ "/Users/me/Pictures/cat.jpg".
+input_image = "data/Set5_LR_bicubic_x2/head.png" # Ảnh LR 140×140 tạo bằng Bicubic từ ảnh HR.
 output_dir = "runs/predict"         # Mỗi ảnh tạo một thư mục kết quả riêng ở đây.
 device = "auto"                     # Thiết bị dự đoán, cũng có thể chọn "cpu", "mps" hoặc "cuda".
-algorithms = ["bicubic", "lanczos"] # Có thể thêm "bilinear" hoặc "nearest".
-reference_image = ""               # Ảnh HR cùng cảnh, đúng kích thước ×2 của LR. Để trống nếu chỉ xem ảnh.
+algorithms = ["bicubic", "nearest"] # Có thể thêm "bilinear" hoặc "nearest".
+reference_image = "data/Set5_HR/head.png" # Ảnh HR gốc 280×280. Để trống khi chỉ có ảnh LR.
 
 [predict.extra_checkpoints]        # Tên bên trái dùng để đặt nhãn và tên file kết quả.
 espcn_old = "checkpoints/espcn_x2_best.pth"

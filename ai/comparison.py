@@ -46,8 +46,9 @@ def _detail_crop(image):
 
 def save_comparison(panels, output):
     """Mỗi panel chứa nhãn, đường dẫn PNG và các điểm chất lượng nếu có."""
-    tile, gap, margin = 224, 16, 20
-    columns = min(6, len(panels))
+    gap, margin = 16, 20
+    columns = min(7, len(panels))
+    tile = min(224, (1464 - 2 * margin - (columns - 1) * gap) // columns)
     rows = (len(panels) + columns - 1) // columns
     with Image.open(panels[0][1]) as original:
         lr = display_rgb(original)
