@@ -97,6 +97,7 @@ Xem cách chọn từng thông số trong [hướng dẫn cấu hình ESPCN](ai/
 |---|---|---|
 | Train trên dataset khác | `[train]` | `images_dir` trỏ tới thư mục ảnh HR. `image_pattern` lọc tên, ví dụ `"*.png"`. |
 | Chọn số lượng train | `[train]` | `max_images` giới hạn số ảnh gốc, `patches_per_image` là số vùng lấy từ mỗi ảnh trong một epoch, `epochs` là số epoch mục tiêu. |
+| Chọn cách tạo LR khi train | `[train]` | Đặt `lr_degradation = "bicubic"` hoặc `lr_degradation = "bsrgan"`. [Cách cấu hình](ai/config.md#chọn-cách-tạo-ảnh-lr). |
 | Đổi kích thước vùng học và tốc độ học | `[train]` | `patch_size` là cạnh vùng HR, `batch_size` là số cặp ảnh mỗi lần cập nhật, `learning_rate` là tốc độ học Adam. |
 | Giảm tốc độ học theo epoch | `[train]` | `scheduler_milestones` là các mốc giảm tốc độ học, `scheduler_gamma` là hệ số nhân tại mỗi mốc. |
 | Chọn ảnh để tìm checkpoint tốt nhất khi train | `[validation]` | Đổi `images_dir`, `image_pattern`, dải ID, giới hạn ảnh và kích thước vùng cắt. |
@@ -120,7 +121,7 @@ epochs = 20
 output_dir = "checkpoints/100anh_20epoch"
 ```
 
-Một epoch trong ví dụ có 400 cặp LR–HR. Với `batch_size = 16`, Adam cập nhật 25 lần mỗi epoch. Với `patch_size = 64`, mỗi vùng HR 64×64 tạo một vùng LR 32×32 bằng bicubic. `max_images = 0` chọn toàn bộ ảnh khớp bộ lọc.
+Một epoch trong ví dụ có 400 cặp LR–HR. Với `batch_size = 16`, Adam cập nhật 25 lần mỗi epoch. Với `patch_size = 64`, mỗi vùng HR 64×64 tạo một vùng LR 32×32. `max_images = 0` chọn toàn bộ ảnh khớp bộ lọc.
 
 | Điểm bắt đầu | Cấu hình trong `[train]` |
 |---|---|

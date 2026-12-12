@@ -32,13 +32,26 @@ Giá trị `max_images = 0` dùng toàn bộ ảnh khớp bộ lọc. `patch_siz
 | Trường | Cách dùng |
 |---|---|
 | `images_dir`, `image_pattern` | Chọn thư mục ảnh HR và mẫu tên file, ví dụ `"*.png"`. |
-| `seed` | Chọn chuỗi ngẫu nhiên cho khởi tạo, xáo ảnh và lấy vùng cắt. Giữ cùng seed khi muốn lặp lại các lựa chọn này. |
+| `seed` | Chọn chuỗi ngẫu nhiên cho khởi tạo, xáo ảnh, lấy vùng cắt và tạo LR bằng BSRGAN. |
 | `device` | Chọn `"auto"` để tự chọn thiết bị, `"cpu"` để dùng CPU, `"mps"` trên Mac hỗ trợ MPS hoặc `"cuda"` trên máy hỗ trợ CUDA. |
 | `output_dir` | Chọn thư mục lưu `best.pth`, `last.pth` và `metrics.csv`. |
 | `init_weights` | Nạp trọng số có sẵn để bắt đầu một lượt train mới với Adam mới. |
 | `resume_from` | Dùng `last.pth` để train tiếp với trạng thái Adam, tốc độ học, lịch giảm tốc độ học và seed đã lưu. |
 
 Để train từ đầu, đặt cả `init_weights` và `resume_from` thành `""`. Khi nạp checkpoint, điền một trong hai trường.
+
+### Chọn cách tạo ảnh LR
+
+Đặt `lr_degradation` trong `[train]`, rồi chạy `make train` hoặc `make train CONFIG=ai/ten_cau_hinh.toml`.
+
+| Giá trị | Cách tạo cặp LR–HR |
+|---|---|
+| `"bicubic"` | Thu nhỏ patch kênh Y bằng bicubic. Đây là mặc định khi file TOML cũ thiếu trường này. |
+| `"bsrgan"` | Suy giảm patch RGB bằng cách xáo thứ tự hai lần làm mờ Gaussian, hai bước resize có thứ tự, nhiễu Gaussian và một lần JPEG tùy xác suất. Luôn nén JPEG ở cuối rồi lấy kênh Y. |
+
+Chế độ `bsrgan` dùng tham số của hàm `degradation_bsrgan` ×2 trong mã công khai, gồm xác suất JPEG trung gian `0.9` và chất lượng JPEG từ `30` đến `95`. Bản train công khai chạy với `isp_model=None`, nên bước mô phỏng nhiễu cảm biến được tắt. Dự án dùng NumPy, PyTorch và Pillow cho các phép xử lý tương ứng. [Mã tạo LR của BSRGAN](https://github.com/cszn/BSRGAN/blob/main/utils/utils_blindsr.py#L424-L509), [dataset train của tác giả](https://github.com/cszn/KAIR/blob/master/data/dataset_blindsr.py#L65-L76).
+
+Ảnh LR được tạo khi lấy patch để train. `[validation]`, `[evaluate]` và `[test]` vẫn đo trên LR bicubic, nên `val_psnr` và `best.pth` phản ánh kết quả trên LR bicubic. `last.pth` ghi phương pháp của epoch gần nhất. Khi train tiếp từ checkpoint, các epoch mới dùng giá trị `lr_degradation` trong cấu hình đang chạy.
 
 ## Đo PSNR
 

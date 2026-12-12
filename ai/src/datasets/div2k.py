@@ -4,13 +4,15 @@ import random
 from pathlib import Path
 import sys
 
+import numpy as np
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from ai.src.utils.degradation import downsample_x2, image_luma, to_luma_tensor
+from ai.src.utils.bsrgan import bsrgan_x2
+from ai.src.utils.degradation import downsample_x2, image_luma, image_rgb, to_luma_tensor
 
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
@@ -39,14 +41,17 @@ class DIV2KTrainDataset(Dataset):
     """Mỗi ảnh HR cung cấp patches_per_image vùng cắt ngẫu nhiên trong mỗi epoch."""
 
     def __init__(self, image_dir, image_pattern="*.png", max_images=0,
-                 patches_per_image=1, patch_size=64):
+                 patches_per_image=1, patch_size=64, *, lr_degradation="bicubic"):
         if type(patches_per_image) is not int or patches_per_image < 1:
             raise ValueError("patches_per_image phải là số nguyên dương.")
         if type(patch_size) is not int or patch_size < 2 or patch_size % 2:
             raise ValueError("patch_size là cạnh patch HR và phải là số nguyên dương chẵn.")
+        if lr_degradation not in ("bicubic", "bsrgan"):
+            raise ValueError('train.lr_degradation phải là "bicubic" hoặc "bsrgan".')
         self.image_paths = image_paths(image_dir, image_pattern, max_images)
         self.patches_per_image = patches_per_image
         self.patch_size = patch_size
+        self.lr_degradation = lr_degradation
 
     def __len__(self):
         return len(self.image_paths) * self.patches_per_image
@@ -65,7 +70,11 @@ class DIV2KTrainDataset(Dataset):
             patch = image.crop((left, top, left + size, top + size))
 
         hr = image_luma(patch)
-        lr = downsample_x2(hr)
+        if self.lr_degradation == "bsrgan":
+            rng = np.random.default_rng(random.getrandbits(64))
+            lr = image_luma(bsrgan_x2(image_rgb(patch), rng))
+        else:
+            lr = downsample_x2(hr)
         return self.to_tensor(lr), self.to_tensor(hr)
 
     to_tensor = staticmethod(to_luma_tensor)

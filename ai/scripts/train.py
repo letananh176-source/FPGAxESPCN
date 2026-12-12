@@ -80,6 +80,7 @@ def run(config):
     seed = options["seed"]
     milestones = options.get("scheduler_milestones", [])
     gamma = options.get("scheduler_gamma", 0.1)
+    lr_degradation = options.get("lr_degradation", "bicubic")
     if type(epochs) is not int or epochs < 1:
         raise ValueError("train.epochs phải là tổng số epoch nguyên dương.")
     if type(batch_size) is not int or batch_size < 1:
@@ -99,6 +100,7 @@ def run(config):
     dataset = DIV2KTrainDataset(
         options["images_dir"], options["image_pattern"], options["max_images"],
         options["patches_per_image"], options["patch_size"],
+        lr_degradation=lr_degradation,
     )
     generator = torch.Generator()
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=True, generator=generator)
@@ -143,6 +145,9 @@ def run(config):
             if current_psnr > best_psnr:
                 best_epoch, best_psnr, best_weights = completed, current_psnr, copy_weights(model)
         print(f"Đã nạp epoch {completed}, trạng thái Adam và seed từ {options['resume_from']}.")
+        previous_degradation = checkpoint.get("lr_degradation", "bicubic")
+        if epochs > completed and lr_degradation != previous_degradation:
+            print(f"Tạo LR từ epoch {completed + 1}: {previous_degradation} → {lr_degradation}.")
     else:
         if milestones:
             scheduler = MultiStepLR(optimizer, milestones=milestones, gamma=gamma)
@@ -158,7 +163,8 @@ def run(config):
     metrics_path = output / "metrics.csv"
     print(f"Thiết bị {device} | {len(dataset.image_paths)} ảnh train | {len(dataset)} patch/epoch | "
           f"{len(loader)} batch/epoch | {len(paths)} ảnh validation | "
-          f"learning_rate={optimizer.param_groups[0]['lr']} | seed={seed}", flush=True)
+          f"learning_rate={optimizer.param_groups[0]['lr']} | seed={seed} | "
+          f"LR train={lr_degradation}", flush=True)
     if completed == epochs:
         # Hỗ trợ sao chép lượt train đã hoàn tất sang output_dir mới.
         checkpoint.update(best_epoch=best_epoch, best_psnr=best_psnr, best_model_state_dict=best_weights)
@@ -169,7 +175,7 @@ def run(config):
         return
 
     for epoch in range(completed + 1, epochs + 1):
-        # Mỗi epoch có thứ tự ảnh và crop xác định, kể cả sau khi resume.
+        # Seed theo epoch tái lập thứ tự ảnh, crop và suy giảm LR sau khi resume.
         random.seed(seed + epoch)
         generator.manual_seed((seed + epoch) % 2**63)
         epoch_lr = optimizer.param_groups[0]["lr"]
@@ -193,6 +199,7 @@ def run(config):
             "scheduler_state_dict": scheduler.state_dict() if scheduler is not None else None,
             "metrics_history": history,
             "seed": seed,
+            "lr_degradation": lr_degradation,
             "best_epoch": best_epoch,
             "best_psnr": best_psnr,
             "best_model_state_dict": best_weights,

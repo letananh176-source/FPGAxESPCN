@@ -4,6 +4,7 @@ image_pattern = "*"
 max_images = 0
 patches_per_image = 1
 patch_size = 64
+lr_degradation = "bicubic" # "bicubic" hoặc "bsrgan"
 epochs = 10
 batch_size = 16
 learning_rate = 0.001

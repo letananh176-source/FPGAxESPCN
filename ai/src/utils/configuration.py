@@ -12,7 +12,7 @@ IMAGE_SELECTION = {
     "crop_width": int, "crop_height": int,
 }
 SCORING = {**IMAGE_SELECTION, "checkpoint": str, "device": str}
-TRAIN_DEFAULTS = {"scheduler_milestones": [], "scheduler_gamma": 0.1}
+TRAIN_DEFAULTS = {"scheduler_milestones": [], "scheduler_gamma": 0.1, "lr_degradation": "bicubic"}
 PREDICT_DEFAULTS = {
     "output_dir": "", "output_image": "", "reference_image": "",
     "algorithms": ["bicubic", "lanczos"], "extra_checkpoints": {},
@@ -20,7 +20,8 @@ PREDICT_DEFAULTS = {
 SECTIONS = {
     "train": {
         "images_dir": str, "image_pattern": str, "max_images": int,
-        "patches_per_image": int, "patch_size": int, "epochs": int, "batch_size": int,
+        "patches_per_image": int, "patch_size": int, "lr_degradation": str,
+        "epochs": int, "batch_size": int,
         "learning_rate": float, "seed": int, "device": str, "output_dir": str,
         "init_weights": str, "resume_from": str,
         "scheduler_milestones": list, "scheduler_gamma": float,
