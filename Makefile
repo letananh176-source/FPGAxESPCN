@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 PYTHON ?= ai/.venv/bin/python
-CONFIG ?=
+CONFIG ?= ai/config.toml
 CONFIG_ARG = $(if $(CONFIG),--config "$(CONFIG)")
 
 .PHONY: help train evaluate test predict weights quantize
@@ -14,7 +14,8 @@ help:
 		'make predict    Phóng ảnh ×2 và xuất bộ ảnh so sánh' \
 		'make weights    In toàn bộ trọng số và bias theo cấu hình [weights]' \
 		'make quantize   Xuất trọng số INT8 theo cấu hình [quantize]' \
-		'make predict CONFIG=ai/configs/lan_02.toml    Dùng cấu hình khác'
+		'Cấu hình mặc định: ai/config.toml' \
+		'make predict CONFIG=ai/lan_02.toml    Dùng cấu hình đã lưu'
 
 train evaluate test predict quantize:
 	"$(PYTHON)" -m ai.run "$@" $(CONFIG_ARG)

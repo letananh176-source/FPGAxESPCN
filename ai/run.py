@@ -7,7 +7,7 @@ import sys
 if not __package__:  # Hỗ trợ nút Run Python File và python ai/run.py.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from ai.src.utils.configuration import AI_DIR, default_config, read_config
+from ai.src.utils.configuration import AI_DIR, DEFAULT_CONFIG, read_config
 
 
 # Khi bấm ▶ trong VS Code, chọn một tác vụ trong MODES.
@@ -19,7 +19,7 @@ def main(argv=None, *, default_mode=None, continue_training=False):
     parser = argparse.ArgumentParser(description="Train, đo PSNR, phóng ảnh hoặc lượng tử hóa ESPCN ×2.")
     parser.add_argument("mode", nargs="?", choices=MODES,
                         default=default_mode or MODE, help="Tác vụ cần chạy")
-    parser.add_argument("--config", type=Path, default=default_config(),
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG,
                         help="File TOML chứa đường dẫn và thông số (mặc định: %(default)s)")
     args = parser.parse_args(argv)
     if args.mode not in MODES:

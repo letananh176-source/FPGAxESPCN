@@ -10,13 +10,13 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from ai.src.models.espcn import ESPCN
-from ai.src.utils.configuration import default_config, read_config
+from ai.src.utils.configuration import DEFAULT_CONFIG, read_config
 from ai.src.utils.runtime import load_weights
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=default_config(), help="Đường dẫn file TOML")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="Đường dẫn file TOML")
     parser.add_argument("--checkpoint", type=Path, help="Chọn trực tiếp một file .pth")
     args = parser.parse_args()
     try:

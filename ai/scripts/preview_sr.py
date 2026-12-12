@@ -10,14 +10,14 @@ if __name__ == "__main__" and not __package__:
 from ai.src.evaluation import reference_luma, validation_paths
 from ai.src.inference import upscale_luma
 from ai.src.models.espcn import ESPCN
-from ai.src.utils.configuration import AI_DIR, default_config, read_config
+from ai.src.utils.configuration import AI_DIR, DEFAULT_CONFIG, read_config
 from ai.src.utils.degradation import downsample_x2
 from ai.src.utils.runtime import choose_device, load_weights
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=default_config(), help="File TOML dùng để đo")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="File TOML dùng để đo")
     parser.add_argument("--output-dir", type=Path,
                         default=AI_DIR / "outputs" / "samples" / "preview_epoch_10",
                         help="Thư mục lưu ba ảnh để mở cạnh nhau")

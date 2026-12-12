@@ -5,7 +5,7 @@ import tomllib
 
 
 AI_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG = AI_DIR / "configs" / "espcn_x2.toml"
+DEFAULT_CONFIG = AI_DIR / "config.toml"
 IMAGE_SELECTION = {
     "images_dir": str, "image_pattern": str, "image": str,
     "first_id": int, "last_id": int, "max_images": int,
@@ -41,11 +41,6 @@ PATH_KEYS = {
     "input_image", "output_image", "reference_image", "output_file",
 }
 OPTIONAL_PREDICT_PATHS = {"output_dir", "output_image", "reference_image"}
-
-
-def default_config():
-    local = DEFAULT_CONFIG.with_suffix(".local.toml")
-    return local if local.is_file() else DEFAULT_CONFIG
 
 
 def read_config(path, mode):

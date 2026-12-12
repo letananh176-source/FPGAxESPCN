@@ -1,4 +1,3 @@
-/ai/configs/*.local.toml
 /ai/checkpoints/*
 !/ai/checkpoints/.gitkeep
 /ai/outputs/*
