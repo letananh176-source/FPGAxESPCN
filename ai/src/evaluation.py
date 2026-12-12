@@ -1,15 +1,21 @@
-"""Chọn ảnh HR và đánh giá PSNR trên kênh Y."""
+"""Chọn ảnh HR và đánh giá PSNR trên kênh Y cùng LPIPS trên RGB."""
 
 import math
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 from PIL import Image, ImageOps
 
 from ai.src.datasets.div2k import image_paths
-from ai.src.inference import upscale_luma
-from ai.src.utils.degradation import downsample_x2, image_luma
-from ai.src.utils.metrics import psnr
+from ai.src.inference import restore_chroma, upscale_luma
+from ai.src.utils.degradation import downsample_x2, image_luma, image_rgb
+from ai.src.utils.metrics import LPIPSMetric, psnr
+
+
+class Scores(NamedTuple):
+    psnr: float
+    lpips: float
 
 
 def validation_paths(section):
@@ -36,7 +42,7 @@ def validation_paths(section):
     return paths[:limit] if limit else paths
 
 
-def reference_luma(path, width, height):
+def _reference_crop(path, width, height):
     if any(type(value) is not int or value < 0 or value % 2 for value in (width, height)):
         raise ValueError("crop_width và crop_height phải là số nguyên chẵn từ 0 trở lên.")
     if (width == 0) != (height == 0):
@@ -55,34 +61,48 @@ def reference_luma(path, width, height):
             )
         left = (image.width - width) // 2
         top = (image.height - height) // 2
-        crop = image.crop((left, top, left + width, top + height))
-        return image_luma(crop)
+        return image.crop((left, top, left + width, top + height))
 
 
-def score_model(model, paths, device, section, *, report_bicubic=False):
+def reference_luma(path, width, height):
+    return image_luma(_reference_crop(path, width, height))
+
+
+def score_model(model, paths, device, section, *, lpips_metric=None, report_bicubic=False):
     width, height = section["crop_width"], section["crop_height"]
+    if lpips_metric is None:
+        lpips_metric = LPIPSMetric(device)
     model.eval()
     espcn_scores = []
     bicubic_scores = []
     for path in paths:
-        hr = reference_luma(path, width, height)
-        lr = downsample_x2(hr)
-        predicted = upscale_luma(model, lr, device)
-        espcn_score = psnr(predicted, hr)
-        espcn_scores.append(espcn_score)
-        if report_bicubic:
-            bicubic_score = psnr(lr.resize(hr.size, Image.Resampling.BICUBIC), hr)
-            bicubic_scores.append(bicubic_score)
-            print(f"{path.name} | ESPCN: {espcn_score:.2f} dB | Bicubic: {bicubic_score:.2f} dB")
+        crop = _reference_crop(path, width, height)
+        hr_rgb = image_rgb(crop)
+        hr_y = image_luma(crop)
+        lr_y = downsample_x2(hr_y)
+        _, hr_cb, hr_cr = hr_rgb.convert("YCbCr").split()
+        lr_cb, lr_cr = downsample_x2(hr_cb), downsample_x2(hr_cr)
 
-    mean_espcn = float(np.mean(espcn_scores))
+        espcn_y = upscale_luma(model, lr_y, device)
+        espcn = Scores(psnr(espcn_y, hr_y), lpips_metric(restore_chroma(espcn_y, lr_cb, lr_cr), hr_rgb))
+        espcn_scores.append(espcn)
+        if report_bicubic:
+            bicubic_y = lr_y.resize(hr_y.size, Image.Resampling.BICUBIC)
+            bicubic = Scores(psnr(bicubic_y, hr_y), lpips_metric(restore_chroma(bicubic_y, lr_cb, lr_cr), hr_rgb))
+            bicubic_scores.append(bicubic)
+            print(f"{path.name} | ESPCN: PSNR {espcn.psnr:.2f} dB, LPIPS {espcn.lpips:.4f} | "
+                  f"Bicubic: PSNR {bicubic.psnr:.2f} dB, LPIPS {bicubic.lpips:.4f}")
+
+    mean_espcn = Scores(*map(float, np.mean(espcn_scores, axis=0)))
     if report_bicubic:
-        mean_bicubic = float(np.mean(bicubic_scores))
+        mean_bicubic = Scores(*map(float, np.mean(bicubic_scores, axis=0)))
         print(f"Số ảnh đã đánh giá: {len(paths)}")
-        print(f"PSNR trung bình ESPCN: {mean_espcn:.2f} dB")
-        print(f"PSNR trung bình bicubic: {mean_bicubic:.2f} dB")
-        if math.isinf(mean_bicubic) and math.isinf(mean_espcn):
+        print(f"PSNR trung bình ESPCN: {mean_espcn.psnr:.2f} dB")
+        print(f"PSNR trung bình bicubic: {mean_bicubic.psnr:.2f} dB")
+        if math.isinf(mean_bicubic.psnr) and math.isinf(mean_espcn.psnr):
             print("Cả hai giá trị PSNR trung bình đều vô hạn.")
         else:
-            print(f"Chênh lệch ESPCN − bicubic: {mean_espcn - mean_bicubic:+.2f} dB")
+            print(f"Chênh lệch PSNR ESPCN − bicubic: {mean_espcn.psnr - mean_bicubic.psnr:+.2f} dB")
+        print(f"LPIPS trung bình ESPCN: {mean_espcn.lpips:.4f}")
+        print(f"LPIPS trung bình bicubic: {mean_bicubic.lpips:.4f}")
     return mean_espcn

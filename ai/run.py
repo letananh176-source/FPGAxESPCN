@@ -16,7 +16,7 @@ MODES = ("train", "evaluate", "test", "predict", "quantize")
 
 
 def main(argv=None, *, default_mode=None, continue_training=False):
-    parser = argparse.ArgumentParser(description="Train, đo PSNR, phóng ảnh hoặc lượng tử hóa ESPCN ×2.")
+    parser = argparse.ArgumentParser(description="Train, đo PSNR và LPIPS, phóng ảnh hoặc lượng tử hóa ESPCN ×2.")
     parser.add_argument("mode", nargs="?", choices=MODES,
                         default=default_mode or MODE, help="Tác vụ cần chạy")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG,

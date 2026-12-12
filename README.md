@@ -44,14 +44,16 @@ ai/.venv/bin/python -m pip install -r ai/requirements.txt
 
 Makefile gọi trực tiếp `ai/.venv/bin/python`. Chỉnh `ai/config.toml` để đổi cấu hình mặc định cho cả lệnh `make` và lệnh Python.
 
+Với môi trường đã có, chạy lại lệnh `pip install -r ai/requirements.txt` bằng Python của dự án để thêm LPIPS. Lần đo đầu tiên tải trọng số AlexNet vào bộ nhớ đệm PyTorch.
+
 ### Các lệnh `make`
 
 | Lệnh | Tác dụng |
 |---|---|
 | `make` hoặc `make help` | Hiển thị danh sách lệnh. |
 | `make train` | Huấn luyện ESPCN theo `[train]` và `[validation]`. Lưu checkpoint và `metrics.csv` vào thư mục `output_dir`. |
-| `make evaluate` | Đo PSNR theo `[evaluate]`, mặc định trên tập validation DIV2K. |
-| `make test` | Đo PSNR theo `[test]`. Mặc định đo mọi ảnh `*.png` trong `dataset/test/Set5_HR`. |
+| `make evaluate` | Đo PSNR và LPIPS theo `[evaluate]`, mặc định trên tập validation DIV2K. |
+| `make test` | Đo PSNR và LPIPS theo `[test]`. Mặc định đo mọi ảnh `*.png` trong `dataset/test/Set5_HR`. |
 | `make predict` | Phóng và so sánh ảnh ×2 theo `[predict]`, mặc định lưu dưới `ai/outputs/predict/`. |
 | `make weights` | In toàn bộ trọng số và bias từ checkpoint trong `[weights]`. |
 | `make quantize` | Xuất trọng số kernel INT8 sang `weights/quantized/` theo `[quantize]`. |
@@ -73,8 +75,8 @@ cd ~/FPGAxESPCN
 source ai/.venv/bin/activate
 
 python -m ai.run predict    # Phóng và so sánh ảnh ×2
-python -m ai.run evaluate   # Đo PSNR trên DIV2K validation
-python -m ai.run test       # Đo PSNR trên Set5 độc lập
+python -m ai.run evaluate   # Đo PSNR và LPIPS trên DIV2K validation
+python -m ai.run test       # Đo PSNR và LPIPS trên Set5 độc lập
 python -m ai.run train      # Train, lưu checkpoint và lịch sử
 python -m ai.run quantize   # Xuất trọng số kernel INT8
 ```
@@ -129,7 +131,7 @@ Một epoch trong ví dụ có 400 cặp LR–HR. Với `batch_size = 16`, Adam 
 | Một lượt mới dùng trọng số có sẵn | Gán `init_weights = "../weights/fp32/espcn_x2_best.pth"`, để `resume_from = ""` và chọn `output_dir` mới. Epoch bắt đầu từ 1 với Adam mới. |
 | Tiếp tục lượt đang chạy | Gán `resume_from = "checkpoints/100anh_20epoch/last.pth"`, để `init_weights = ""`, giữ thư mục kết quả và đặt `epochs` thành tổng số epoch mong muốn. Từ epoch 20 đến 50 sẽ train thêm 30 epoch. |
 
-Sau mỗi epoch, `last.pth` lưu trạng thái Adam, scheduler và lịch sử để train tiếp. `best.pth` giữ trọng số có PSNR validation cao nhất. `metrics.csv` ghi `epoch`, `train_mse`, `val_psnr` và `learning_rate` thực tế dùng trong epoch đó. Khi resume, CSV tiếp tục từ lịch sử trong `last.pth`. Checkpoint cũ bắt đầu ghi từ epoch train tiếp đầu tiên. Chọn `output_dir` riêng để giữ kết quả của từng thí nghiệm.
+Sau mỗi epoch, `last.pth` lưu trạng thái Adam, scheduler và lịch sử để train tiếp. `best.pth` giữ trọng số có PSNR validation cao nhất. `metrics.csv` ghi `epoch`, `train_mse`, `val_psnr`, `learning_rate` và `val_lpips`. Khi resume, CSV tiếp tục từ lịch sử trong `last.pth`. Cột `val_lpips` để trống ở các epoch cũ chưa đo chỉ số này. Chọn `output_dir` riêng để giữ kết quả của từng thí nghiệm.
 
 Để chạy đối chứng, giữ `scheduler_milestones = []`. Để giảm một nửa tốc độ học sau epoch 8 và 12, đặt `scheduler_milestones = [8, 12]` và `scheduler_gamma = 0.5`. Với `learning_rate = 0.001`, epoch 9 dùng `0.0005` và epoch 13 dùng `0.00025`. Khi resume, chương trình tiếp tục với lịch và tốc độ học trong checkpoint. Để thử lịch mới từ trọng số có sẵn, dùng `init_weights`.
 
@@ -137,20 +139,20 @@ Muốn đo hoặc thử mô hình mới, đổi trường `checkpoint` trong **c
 
 ## Chọn ảnh để đo hoặc thử
 
-**Đo PSNR** cần ảnh HR làm đáp án. Mặc định, cả `[validation]` và `[evaluate]` chọn `0801.png` đến `0900.png` của DIV2K. Mỗi ảnh cung cấp vùng Y ở giữa kích thước 640×480, thu nhỏ thành LR 320×240. ESPCN và bicubic phóng cùng ảnh LR, sau đó so với HR. PSNR trung bình là trung bình điểm của từng ảnh. Chênh lệch dương nghĩa là ESPCN đạt PSNR cao hơn bicubic.
+**Đo PSNR và LPIPS** cần ảnh HR làm tham chiếu. Mặc định, cả `[validation]` và `[evaluate]` chọn `0801.png` đến `0900.png` của DIV2K. Vùng cắt ở giữa ảnh HR kích thước 640×480 được thu nhỏ thành LR 320×240. ESPCN và bicubic phóng cùng ảnh LR rồi so với HR. **PSNR** đo trên kênh Y, càng cao càng tốt. **LPIPS** dùng AlexNet v0.1 để đo độ tương đồng cảm nhận trên RGB, càng thấp càng tốt. Mỗi chỉ số được lấy trung bình theo ảnh. [Cách tính LPIPS chính thức](https://github.com/richzhang/PerceptualSimilarity#learned-perceptual-image-patch-similarity-lpips-metric).
 
 - Để đo riêng ảnh `0801.png`, đặt `[evaluate].image` thành `"../dataset/DIV2K/DIV2K_valid_HR/0801.png"`. Một đường dẫn cụ thể được ưu tiên hơn các bộ lọc thư mục.
 - Để đo toàn ảnh, đặt cả `crop_width = 0` và `crop_height = 0`. Với ảnh có chiều lẻ, vùng đo lấy kích thước chẵn để tạo cặp ×2.
 - Để so hai checkpoint, chạy `evaluate` hai lần trên cùng ảnh và vùng cắt, chỉ đổi `[evaluate].checkpoint`.
 
-Để báo kết quả trên **Set5**, giải nén [Set5_HR.tar.gz](https://huggingface.co/datasets/eugenesiow/Set5/resolve/main/data/Set5_HR.tar.gz) vào `dataset/test/` để có thư mục `dataset/test/Set5_HR` chứa năm ảnh PNG. Sau khi chọn checkpoint theo validation, trỏ `[test].checkpoint` tới file đó và chạy `make test` hoặc `python -m ai.run test`. Mặc định lệnh tạo LR ×2 bằng bicubic từ kênh Y của ảnh HR rồi cho ESPCN và bicubic phóng cùng ảnh LR. Điểm là trung bình PSNR Y trên toàn vùng ảnh chẵn. Khi đối chiếu với bài báo, kiểm tra cách tạo LR và quy ước cắt biên của bài báo.
+Để báo kết quả trên **Set5**, giải nén [Set5_HR.tar.gz](https://huggingface.co/datasets/eugenesiow/Set5/resolve/main/data/Set5_HR.tar.gz) vào `dataset/test/` để có thư mục `dataset/test/Set5_HR` chứa năm ảnh PNG. Sau khi chọn checkpoint theo validation, trỏ `[test].checkpoint` tới file đó và chạy `make test` hoặc `python -m ai.run test`. Mặc định lệnh đo PSNR Y và LPIPS RGB trên toàn vùng ảnh chẵn, với LR ×2 tạo bằng bicubic. Khi đối chiếu với bài báo, kiểm tra cách tạo LR và quy ước cắt biên của bài báo.
 
 **Thử ảnh** dùng ảnh LR ở kích thước gốc. Ví dụ ảnh 421×315 cho kết quả 842×630. Với ảnh màu, ESPCN phóng kênh Y và dùng Bicubic cho hai kênh màu. Các thuật toán nội suy chạy trực tiếp trên ảnh đầu vào. Ảnh PNG giữ kênh trong suốt.
 
 Mỗi lần chạy `make predict` tạo một thư mục mới trong `[predict].output_dir`. Mở `comparison.png` để xem ảnh LR và các ảnh SR cạnh nhau, kèm cùng một vùng chi tiết. Thư mục có `input_lr.png`, ảnh `*_x2.png` của từng phương pháp và `metrics.csv`. Cột `elapsed_ms` đo một lần xử lý ảnh trong bộ nhớ, tách khỏi thời gian nạp checkpoint và ghi file.
 
 - Đổi `[predict].checkpoint` để chọn checkpoint ESPCN chính. Thêm dòng như `espcn_old = "../weights/fp32/espcn_x2_best.pth"` dưới `[predict.extra_checkpoints]` để đối chiếu thêm phiên bản. Danh sách `algorithms` nhận `nearest`, `bilinear`, `bicubic` và `lanczos`.
-- Điền `reference_image` nếu có ảnh HR cùng cảnh, căn chỉnh với LR và đúng kích thước ×2. Kết quả sẽ có `reference_hr.png`, PSNR, SSIM và MAE trên kênh Y. Các cột chất lượng để trống khi thiếu ảnh HR.
+- Điền `reference_image` nếu có ảnh HR cùng cảnh, căn chỉnh với LR và đúng kích thước ×2. Kết quả sẽ có `reference_hr.png`, PSNR, SSIM và MAE trên kênh Y cùng LPIPS trên RGB. Các cột chất lượng để trống khi thiếu ảnh HR.
 - Cấu hình cũ dùng `output_image` vẫn xuất một ảnh ESPCN vào đường dẫn đó.
 
 ## Xuất trọng số INT8

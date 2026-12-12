@@ -19,10 +19,11 @@ if __name__ == "__main__" and not __package__:
 from ai.src.datasets.div2k import DIV2KTrainDataset
 from ai.src.evaluation import score_model, validation_paths
 from ai.src.models.espcn import ESPCN
+from ai.src.utils.metrics import LPIPSMetric
 from ai.src.utils.runtime import choose_device, load_weights
 
 
-METRICS_FIELDS = ("epoch", "train_mse", "val_psnr", "learning_rate")
+METRICS_FIELDS = ("epoch", "train_mse", "val_psnr", "learning_rate", "val_lpips")
 
 
 def save_checkpoint(data, path):
@@ -106,6 +107,7 @@ def run(config):
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=True, generator=generator)
     validation = config["validation"]
     paths = validation_paths(validation)
+    lpips_metric = LPIPSMetric(device)
 
     torch.manual_seed(seed)
     model = ESPCN().to(device)
@@ -132,7 +134,7 @@ def run(config):
         best_weights = checkpoint["best_model_state_dict"]
         # Chấm lại các bộ trọng số đang có theo tập validation người dùng chọn.
         model.load_state_dict(best_weights)
-        best_psnr = score_model(model, paths, device, validation)
+        best_psnr = score_model(model, paths, device, validation, lpips_metric=lpips_metric).psnr
         model.load_state_dict(checkpoint["model_state_dict"])
         scheduler_state = checkpoint.get("scheduler_state_dict")
         if scheduler_state is not None:
@@ -141,7 +143,7 @@ def run(config):
         optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         history = checkpoint.get("metrics_history", [])
         if best_epoch != completed:
-            current_psnr = score_model(model, paths, device, validation)
+            current_psnr = score_model(model, paths, device, validation, lpips_metric=lpips_metric).psnr
             if current_psnr > best_psnr:
                 best_epoch, best_psnr, best_weights = completed, current_psnr, copy_weights(model)
         print(f"Đã nạp epoch {completed}, trạng thái Adam và seed từ {options['resume_from']}.")
@@ -154,8 +156,10 @@ def run(config):
         if options["init_weights"]:
             load_weights(model, options["init_weights"])
             best_weights = copy_weights(model)
-            best_psnr = score_model(model, paths, device, validation)
-            print(f"Khởi tạo từ {options['init_weights']} | PSNR trước khi train: {best_psnr:.2f} dB")
+            initial_scores = score_model(model, paths, device, validation, lpips_metric=lpips_metric)
+            best_psnr = initial_scores.psnr
+            print(f"Khởi tạo từ {options['init_weights']} | PSNR trước khi train: {best_psnr:.2f} dB | "
+                  f"LPIPS {initial_scores.lpips:.4f}")
 
     output = Path(options["output_dir"])
     output.mkdir(parents=True, exist_ok=True)
@@ -180,7 +184,8 @@ def run(config):
         generator.manual_seed((seed + epoch) % 2**63)
         epoch_lr = optimizer.param_groups[0]["lr"]
         mean_loss = train_epoch(model, loader, optimizer, device)
-        psnr = score_model(model, paths, device, validation)
+        scores = score_model(model, paths, device, validation, lpips_metric=lpips_metric)
+        psnr = scores.psnr
         if math.isnan(psnr):
             raise ValueError("PSNR validation là NaN. Kiểm tra ảnh hoặc tham số huấn luyện.")
         weights = copy_weights(model)
@@ -189,7 +194,10 @@ def run(config):
             best_epoch, best_psnr, best_weights = epoch, psnr, weights
         if improved or epoch == completed + 1:
             save_checkpoint(best_weights, best_path)
-        history.append({"epoch": epoch, "train_mse": mean_loss, "val_psnr": psnr, "learning_rate": epoch_lr})
+        history.append({
+            "epoch": epoch, "train_mse": mean_loss, "val_psnr": psnr,
+            "learning_rate": epoch_lr, "val_lpips": scores.lpips,
+        })
         if scheduler is not None:
             scheduler.step()
         save_checkpoint({
@@ -206,7 +214,8 @@ def run(config):
         }, last_path)
         save_metrics(history, metrics_path)
         print(f"Epoch {epoch}/{epochs} | MSE train {mean_loss:.6f} | "
-              f"PSNR validation {psnr:.2f} dB | LR {epoch_lr:.6g} | tốt nhất {best_psnr:.2f} dB (epoch {best_epoch})",
+              f"PSNR validation {psnr:.2f} dB | LPIPS validation {scores.lpips:.4f} | "
+              f"LR {epoch_lr:.6g} | tốt nhất {best_psnr:.2f} dB (epoch {best_epoch})",
               flush=True)
 
     print(f"Trọng số tốt nhất: {best_path}\nCheckpoint để train tiếp: {last_path}\nLịch sử train: {metrics_path}")

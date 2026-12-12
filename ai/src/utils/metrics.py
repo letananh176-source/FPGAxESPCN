@@ -1,9 +1,52 @@
-"""Đo ảnh 8 bit trên kênh độ sáng Y."""
+"""Đo độ chính xác trên kênh Y và độ tương đồng cảm nhận trên RGB."""
 
 import math
 
 import numpy as np
+import torch
 from numpy.lib.stride_tricks import sliding_window_view
+from torch.nn.functional import pad
+
+from ai.src.utils.degradation import image_rgb
+
+
+class LPIPSMetric:
+    """Tái sử dụng LPIPS AlexNet v0.1 cho các cặp SR và HR trong một lượt đo."""
+
+    def __init__(self, device):
+        try:
+            from lpips import LPIPS
+        except ImportError as exc:
+            raise RuntimeError(
+                "Cần cài LPIPS bằng ai/.venv/bin/python -m pip install -r ai/requirements.txt."
+            ) from exc
+        try:
+            self.model = LPIPS(net="alex", version="0.1", verbose=False)
+        except OSError as exc:
+            raise RuntimeError(f"Không nạp được trọng số AlexNet cho LPIPS: {exc}") from exc
+        self.device = device
+        self.model.to(device).eval().requires_grad_(False)
+
+    def _input_tensor(self, image):
+        rgb = image if image.mode == "RGB" else image_rgb(image)
+        pixels = np.array(rgb, dtype=np.float32) / 127.5 - 1.0
+        batch = torch.from_numpy(pixels).permute(2, 0, 1).unsqueeze(0).to(self.device)
+        # Các lớp pooling của AlexNet cần mỗi cạnh có ít nhất 31 pixel.
+        extra_width = max(0, 31 - image.width)
+        extra_height = max(0, 31 - image.height)
+        if extra_width or extra_height:
+            left, top = extra_width // 2, extra_height // 2
+            batch = pad(batch, (left, extra_width - left, top, extra_height - top), mode="replicate")
+        return batch
+
+    @torch.inference_mode()
+    def __call__(self, prediction, reference):
+        if prediction.size != reference.size:
+            raise ValueError("LPIPS cần ảnh SR và HR tham chiếu có cùng kích thước.")
+        score = self.model(self._input_tensor(prediction), self._input_tensor(reference)).item()
+        if not math.isfinite(score):
+            raise ValueError("LPIPS không hữu hạn. Kiểm tra cặp ảnh SR và HR tham chiếu.")
+        return score
 
 
 def psnr(prediction, reference):

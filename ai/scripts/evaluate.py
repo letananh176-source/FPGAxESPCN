@@ -1,4 +1,4 @@
-"""Đo PSNR trên kênh Y với cùng quy trình cho validation và evaluate."""
+"""Đo PSNR trên kênh Y và LPIPS trên RGB theo cấu hình evaluate hoặc test."""
 
 from pathlib import Path
 import sys

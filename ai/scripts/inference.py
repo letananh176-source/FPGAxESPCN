@@ -17,7 +17,7 @@ from ai.src.inference import upscale_image
 from ai.src.models.espcn import ESPCN
 from ai.src.utils.comparison import display_rgb, save_comparison
 from ai.src.utils.degradation import image_luma
-from ai.src.utils.metrics import image_quality
+from ai.src.utils.metrics import LPIPSMetric, image_quality
 from ai.src.utils.runtime import choose_device, load_weights
 
 
@@ -27,7 +27,7 @@ ALGORITHMS = {
     "bicubic": Image.Resampling.BICUBIC,
     "lanczos": Image.Resampling.LANCZOS,
 }
-QUALITY_COLUMNS = ("psnr_y_db", "ssim_y", "mae_y_8bit")
+QUALITY_COLUMNS = ("psnr_y_db", "ssim_y", "mae_y_8bit", "lpips")
 
 
 def _open_image(source):
@@ -108,7 +108,9 @@ def _write_comparison(folder, image, reference, methods, device):
     image.save(lr_path)
     panels = [("LR input", lr_path, {})]
     size = (image.width * 2, image.height * 2)
-    reference_y = image_luma(display_rgb(reference)) if reference is not None else None
+    reference_rgb = display_rgb(reference) if reference is not None else None
+    reference_y = image_luma(reference_rgb) if reference_rgb is not None else None
+    lpips_metric = LPIPSMetric(device) if reference_rgb is not None else None
     rows = []
     for name, checkpoint in methods.items():
         if checkpoint is None:
@@ -124,8 +126,10 @@ def _write_comparison(folder, image, reference, methods, device):
         path = folder / f"{name}_x2.png"
         result.save(path)
         scores = {}
-        if reference_y is not None:
-            scores = image_quality(image_luma(display_rgb(result)), reference_y)
+        if lpips_metric is not None:
+            result_rgb = display_rgb(result)
+            scores = image_quality(image_luma(result_rgb), reference_y)
+            scores["lpips"] = lpips_metric(result_rgb, reference_rgb)
         panels.append((label, path, scores))
         rows.append({
             "method": name, "checkpoint": checkpoint or "", "output": path.name,

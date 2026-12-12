@@ -1,3 +1,4 @@
 torch>=2.1
 numpy
 Pillow>=9.1
+lpips==0.1.4

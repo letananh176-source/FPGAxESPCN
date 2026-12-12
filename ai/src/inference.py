@@ -15,15 +15,19 @@ def upscale_luma(model, luma, device):
     return Image.fromarray(pixels)
 
 
+def restore_chroma(luma, cb, cr):
+    """Ghép kênh Y đã phóng với hai kênh màu nội suy bicubic từ LR."""
+    cb = cb.resize(luma.size, Image.Resampling.BICUBIC)
+    cr = cr.resize(luma.size, Image.Resampling.BICUBIC)
+    return Image.merge("YCbCr", (luma, cb, cr)).convert("RGB")
+
+
 def upscale_image(model, image, device):
     if image.mode in ("1", "L", "LA", "I", "F") or image.mode.startswith("I;16"):
         result = upscale_luma(model, image_luma(image), device)
     else:
         luma, cb, cr = image.convert("RGB").convert("YCbCr").split()
-        sr = upscale_luma(model, luma, device)
-        cb = cb.resize(sr.size, Image.Resampling.BICUBIC)
-        cr = cr.resize(sr.size, Image.Resampling.BICUBIC)
-        result = Image.merge("YCbCr", (sr, cb, cr)).convert("RGB")
+        result = restore_chroma(upscale_luma(model, luma, device), cb, cr)
 
     if "A" in image.getbands() or "transparency" in image.info:
         alpha = image.convert("RGBA").getchannel("A")

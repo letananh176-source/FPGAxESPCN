@@ -57,7 +57,8 @@ def save_comparison(panels, output):
     crop_size = (crop[2] - crop[0], crop[3] - crop[1])
     overview = _fit_size(lr.size, (tile, 196))
     detail = _fit_size(crop_size, (tile, 224))
-    row_height = 58 + overview[1] + detail[1] + 26
+    lpips_height = 17 if any("lpips" in scores for _, _, scores in panels) else 0
+    row_height = 58 + lpips_height + overview[1] + detail[1] + 26
     width = 2 * margin + columns * tile + (columns - 1) * gap
     height = 68 + rows * row_height
 
@@ -79,6 +80,8 @@ def save_comparison(panels, output):
         if scores:
             metrics = f"PSNR {scores['psnr_y_db']:.2f} dB  |  SSIM {scores['ssim_y']:.4f}"
             draw.text((x, y + 22), metrics, fill="#47535e", font=caption)
+            if "lpips" in scores:
+                draw.text((x, y + 39), f"LPIPS {scores['lpips']:.4f}", fill="#47535e", font=caption)
 
         is_lr = index == 0
         if is_lr:
@@ -90,7 +93,7 @@ def save_comparison(panels, output):
         size = (lr_width * scale, lr_height * scale)
         shrink = overview[0] < size[0] or overview[1] < size[1]
         preview_filter = Image.Resampling.LANCZOS if shrink and not is_lr else Image.Resampling.NEAREST
-        x_overview, y_overview = x + (tile - overview[0]) // 2, y + 43
+        x_overview, y_overview = x + (tile - overview[0]) // 2, y + 43 + lpips_height
         canvas.paste(image.resize(overview, preview_filter), (x_overview, y_overview))
         if is_lr and crop_size != lr.size:
             sx, sy = overview[0] / lr_width, overview[1] / lr_height

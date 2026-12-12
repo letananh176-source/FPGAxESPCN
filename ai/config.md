@@ -51,13 +51,15 @@ Giá trị `max_images = 0` dùng toàn bộ ảnh khớp bộ lọc. `patch_siz
 
 Chế độ `bsrgan` dùng tham số của hàm `degradation_bsrgan` ×2 trong mã công khai, gồm xác suất JPEG trung gian `0.9` và chất lượng JPEG từ `30` đến `95`. Bản train công khai chạy với `isp_model=None`, nên bước mô phỏng nhiễu cảm biến được tắt. Dự án dùng NumPy, PyTorch và Pillow cho các phép xử lý tương ứng. [Mã tạo LR của BSRGAN](https://github.com/cszn/BSRGAN/blob/main/utils/utils_blindsr.py#L424-L509), [dataset train của tác giả](https://github.com/cszn/KAIR/blob/master/data/dataset_blindsr.py#L65-L76).
 
-Ảnh LR được tạo khi lấy patch để train. `[validation]`, `[evaluate]` và `[test]` vẫn đo trên LR bicubic, nên `val_psnr` và `best.pth` phản ánh kết quả trên LR bicubic. `last.pth` ghi phương pháp của epoch gần nhất. Khi train tiếp từ checkpoint, các epoch mới dùng giá trị `lr_degradation` trong cấu hình đang chạy.
+Ảnh LR được tạo khi lấy patch để train. `[validation]`, `[evaluate]` và `[test]` đo trên LR bicubic, nên `val_psnr` và `val_lpips` phản ánh kết quả trên LR bicubic. `last.pth` ghi phương pháp tạo LR đã dùng ở epoch gần nhất. Khi train tiếp từ checkpoint, các epoch mới dùng giá trị `lr_degradation` trong cấu hình đang chạy.
 
-## Đo PSNR
+## Đo PSNR và LPIPS
+
+PSNR đo kênh Y. LPIPS AlexNet v0.1 so sánh ảnh RGB đầu ra với ảnh RGB tham chiếu. Với ESPCN, ảnh RGB đầu ra ghép kênh Y dự đoán với Cb và Cr nội suy bicubic từ LR. Nếu cạnh ảnh dưới 31 pixel, LPIPS đệm hai ảnh bằng pixel biên đến cạnh tối thiểu 31. [LPIPS chính thức](https://github.com/richzhang/PerceptualSimilarity#learned-perceptual-image-patch-similarity-lpips-metric).
 
 | Nhóm | Nơi sử dụng |
 |---|---|
-| `[validation]` | `make train` đo sau mỗi epoch để chọn checkpoint tốt nhất. |
+| `[validation]` | `make train` ghi `val_psnr` và `val_lpips` sau mỗi epoch. `best.pth` được chọn theo `val_psnr` cao nhất. |
 | `[evaluate]` | `make evaluate` đo checkpoint được chỉ định, mặc định trên tập validation DIV2K. |
 | `[test]` | `make test` đo checkpoint được chỉ định trên tập test, mặc định là Set5. |
 
@@ -83,7 +85,7 @@ Dải ID tính cả hai đầu. Đặt cả `first_id` và `last_id` bằng `0` 
 | `input_image` | Chọn ảnh LR đầu vào để phóng ×2. |
 | `output_dir` | Chọn thư mục chứa các lượt chạy. Mỗi lượt có thư mục riêng với ảnh so sánh và `metrics.csv`. |
 | `algorithms` | Chọn các cách nội suy từ `"nearest"`, `"bilinear"`, `"bicubic"` và `"lanczos"`. Thêm phương pháp sẽ tạo thêm ảnh và kéo dài lượt chạy. Dùng `[]` để chỉ chạy các mô hình ESPCN. |
-| `reference_image` | Điền ảnh HR cùng cảnh, đã căn chỉnh và gấp đôi chiều rộng lẫn chiều cao ảnh đầu vào, để tính PSNR, SSIM và MAE. Để `""` nếu chỉ có ảnh LR. |
+| `reference_image` | Điền ảnh HR cùng cảnh, đã căn chỉnh và gấp đôi chiều rộng lẫn chiều cao ảnh đầu vào, để tính PSNR, SSIM, MAE và LPIPS. Để `""` nếu chỉ có ảnh LR. |
 | `[predict.extra_checkpoints]` | Mỗi dòng thêm một checkpoint để đối chiếu. Ví dụ, `espcn_old` là nhãn kết quả của checkpoint ESPCN cũ. |
 
 ## Xem và xuất trọng số

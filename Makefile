@@ -9,8 +9,8 @@ CONFIG_ARG = $(if $(CONFIG),--config "$(CONFIG)")
 help:
 	@printf '%s\n' \
 		'make train      Huấn luyện ESPCN' \
-		'make evaluate   Đo PSNR trên tập validation' \
-		'make test       Đo PSNR theo cấu hình [test]' \
+		'make evaluate   Đo PSNR và LPIPS trên tập validation' \
+		'make test       Đo PSNR và LPIPS theo cấu hình [test]' \
 		'make predict    Phóng ảnh ×2 và xuất bộ ảnh so sánh' \
 		'make weights    In toàn bộ trọng số và bias theo cấu hình [weights]' \
 		'make quantize   Xuất trọng số INT8 theo cấu hình [quantize]' \
