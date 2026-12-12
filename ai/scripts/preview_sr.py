@@ -2,31 +2,30 @@
 
 import argparse
 from pathlib import Path
+import sys
 
-from PIL import Image
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-if __package__:
-    from .run import DEFAULT_CONFIG, read_config
-else:
-    from run import DEFAULT_CONFIG, read_config
-
-from ai.model import ESPCN
-from ai.runtime import choose_device, load_weights
-from ai.scripts.evaluate import reference_luma, validation_paths
-from ai.scripts.predict import upscale_luma
+from ai.src.evaluation import reference_luma, validation_paths
+from ai.src.inference import upscale_luma
+from ai.src.models.espcn import ESPCN
+from ai.src.utils.configuration import AI_DIR, default_config, read_config
+from ai.src.utils.degradation import downsample_x2
+from ai.src.utils.runtime import choose_device, load_weights
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="File TOML dùng để đo")
+    parser.add_argument("--config", type=Path, default=default_config(), help="File TOML dùng để đo")
     parser.add_argument("--output-dir", type=Path,
-                        default=DEFAULT_CONFIG.parent / "samples/preview_epoch_10",
+                        default=AI_DIR / "outputs" / "samples" / "preview_epoch_10",
                         help="Thư mục lưu ba ảnh để mở cạnh nhau")
     args = parser.parse_args()
     options = read_config(args.config, "evaluate")["evaluate"]
     source = validation_paths(options)[0]
     hr = reference_luma(source, options["crop_width"], options["crop_height"])
-    lr = hr.resize((hr.width // 2, hr.height // 2), Image.Resampling.BICUBIC)
+    lr = downsample_x2(hr)
     device = choose_device(options["device"])
     model = ESPCN()
     load_weights(model, options["checkpoint"])

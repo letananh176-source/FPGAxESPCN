@@ -16,10 +16,10 @@ from torch.utils.data import DataLoader
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from ai.dataset import DIV2KTrainDataset
-from ai.model import ESPCN
-from ai.runtime import choose_device, load_weights
-from ai.scripts.evaluate import score_model, validation_paths
+from ai.src.datasets.div2k import DIV2KTrainDataset
+from ai.src.evaluation import score_model, validation_paths
+from ai.src.models.espcn import ESPCN
+from ai.src.utils.runtime import choose_device, load_weights
 
 
 METRICS_FIELDS = ("epoch", "train_mse", "val_psnr", "learning_rate")

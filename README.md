@@ -1,10 +1,25 @@
 # FPGAxESPCN
 
-ESPCN phóng ảnh ×2 bằng cách dự đoán kênh độ sáng Y. Bạn chọn dataset, số ảnh, số epoch, checkpoint và ảnh đầu vào trong [ai/config.toml](ai/config.toml). Mỗi dòng có chú thích tiếng Việt.
+ESPCN phóng ảnh ×2 bằng cách dự đoán kênh độ sáng Y. Bạn chọn dataset, số ảnh, số epoch, checkpoint và ảnh đầu vào trong cấu hình TOML. [Cấu hình ESPCN ×2](ai/configs/espcn_x2.toml)
+
+## Cấu trúc dự án
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `ai/configs/` | Cấu hình TOML cho huấn luyện, đánh giá, phóng ảnh và lượng tử hóa. |
+| `ai/src/` | Mô hình, cách đọc dataset, tạo cặp LR–HR, phóng ảnh và tính điểm. |
+| `ai/scripts/` | Các lệnh train, evaluate, inference, quantize và tiện ích xem ảnh hoặc trọng số. |
+| `ai/checkpoints/` | Kết quả từng lượt train, gồm checkpoint tốt nhất, checkpoint để train tiếp và lịch sử các epoch. |
+| `ai/outputs/` | Ảnh phóng, ảnh so sánh và số liệu sinh ra khi chạy inference. |
+| `dataset/DIV2K/`, `dataset/DF2K/`, `dataset/test/` | Dataset huấn luyện, validation và ảnh test. Trong `dataset/test/`, ảnh thử riêng nằm ở `custom/` và ảnh chuẩn nằm ở `Set5_HR/`. |
+| `weights/fp32/`, `weights/quantized/` | Trọng số đã chọn để sử dụng lại và bản xuất sau khi lượng tử hóa. |
+| `fpga/`, `docs/` | Nơi lưu RTL, testbench, mô phỏng, tổng hợp và tài liệu nghiên cứu. |
+
+Dataset, trọng số và checkpoint được lưu trên máy. Khi dùng bản clone mới, đặt chúng vào các đường dẫn trong cấu hình hoặc sửa cấu hình trỏ đến bản đã có.
 
 ## Chạy bằng Makefile
 
-Mở Terminal và chuyển vào **thư mục gốc `FPGAxESPCN/`**, nơi có file `Makefile`, `requirements.txt` và thư mục `ai/`. Thay `~/FPGAxESPCN` bằng đường dẫn thực tế đến dự án trên máy bạn.
+Mở Terminal và chuyển vào **thư mục gốc `FPGAxESPCN/`**, nơi có file `Makefile` và thư mục `ai/`. Thay `~/FPGAxESPCN` bằng đường dẫn thực tế đến dự án trên máy bạn.
 
 ```bash
 cd ~/FPGAxESPCN
@@ -24,10 +39,10 @@ Cần có `make` và Python 3.11 trở lên. Chạy hai lệnh sau từ thư m�
 
 ```bash
 python3 -m venv ai/.venv
-ai/.venv/bin/python -m pip install -r requirements.txt
+ai/.venv/bin/python -m pip install -r ai/requirements.txt
 ```
 
-Makefile gọi trực tiếp `ai/.venv/bin/python` và dùng `ai/config.toml` theo mặc định. Trước khi chạy tác vụ, trỏ cấu hình tới dataset, checkpoint hoặc ảnh đầu vào có trên máy bạn.
+Makefile gọi trực tiếp `ai/.venv/bin/python`. Cấu hình mặc định là `ai/configs/espcn_x2.toml`. Để giữ thiết lập riêng trên máy, sao chép cấu hình thành `ai/configs/espcn_x2.local.toml` rồi chỉnh bản sao. Cả lệnh `make` và lệnh Python sẽ ưu tiên bản `.local.toml` khi tệp này có sẵn. Git bỏ qua tệp đó.
 
 ### Các lệnh `make`
 
@@ -36,18 +51,19 @@ Makefile gọi trực tiếp `ai/.venv/bin/python` và dùng `ai/config.toml` th
 | `make` hoặc `make help` | Hiển thị danh sách lệnh. |
 | `make train` | Huấn luyện ESPCN theo `[train]` và `[validation]`. Lưu checkpoint và `metrics.csv` vào thư mục `output_dir`. |
 | `make evaluate` | Đo PSNR theo `[evaluate]`, mặc định trên tập validation DIV2K. |
-| `make test` | Đo PSNR theo `[test]`. Mặc định đo mọi ảnh `*.png` trong `ai/data/Set5_HR`. |
-| `make predict` | Phóng và so sánh ảnh ×2 theo `[predict]`, mặc định lưu dưới `ai/runs/predict/`. |
+| `make test` | Đo PSNR theo `[test]`. Mặc định đo mọi ảnh `*.png` trong `dataset/test/Set5_HR`. |
+| `make predict` | Phóng và so sánh ảnh ×2 theo `[predict]`, mặc định lưu dưới `ai/outputs/predict/`. |
 | `make weights` | In toàn bộ trọng số và bias từ checkpoint trong `[weights]`. |
+| `make quantize` | Xuất trọng số kernel INT8 sang `weights/quantized/` theo `[quantize]`. |
 
-Để dùng cấu hình khác, sao chép `ai/config.toml` thành `ai/lan_02.toml`, chỉnh bản sao rồi truyền `CONFIG`. Để dùng Python khác, truyền `PYTHON` với tên lệnh hoặc đường dẫn tới trình thông dịch đã cài các thư viện trong `requirements.txt`.
+Để dùng cấu hình khác, sao chép `ai/configs/espcn_x2.toml` thành `ai/configs/lan_02.toml`, chỉnh bản sao rồi truyền `CONFIG`. Để dùng Python khác, truyền `PYTHON` với tên lệnh hoặc đường dẫn tới trình thông dịch đã cài các thư viện trong `ai/requirements.txt`.
 
 ```bash
-make predict CONFIG=ai/lan_02.toml
+make predict CONFIG=ai/configs/lan_02.toml
 make predict PYTHON=python3
 ```
 
-Bạn có thể dùng `CONFIG` và `PYTHON` với `train`, `evaluate`, `test`, `predict` và `weights`.
+Bạn có thể dùng `CONFIG` và `PYTHON` với `train`, `evaluate`, `test`, `predict`, `weights` và `quantize`.
 
 ## Chạy trực tiếp bằng Python
 
@@ -59,19 +75,20 @@ python -m ai.run predict    # Phóng và so sánh ảnh ×2
 python -m ai.run evaluate   # Đo PSNR trên DIV2K validation
 python -m ai.run test       # Đo PSNR trên Set5 độc lập
 python -m ai.run train      # Train, lưu checkpoint và lịch sử
+python -m ai.run quantize   # Xuất trọng số kernel INT8
 ```
 
-Chọn **một lệnh** theo công việc. Bạn có thể chạy `predict` và `evaluate` ngay với checkpoint cũ `ai/checkpoints/espcn_x2_best.pth`.
+Chọn **một lệnh** theo công việc. Bạn có thể chạy `predict` và `evaluate` ngay với checkpoint cũ `weights/fp32/espcn_x2_best.pth`.
 
-Trong VS Code, chọn interpreter `ai/.venv/bin/python`, mở `ai/run.py`, đổi `MODE` thành `"train"`, `"evaluate"`, `"test"` hoặc `"predict"`, rồi bấm ▶. Khi chạy file trực tiếp mà không truyền lệnh, chương trình dùng `MODE` (mặc định `"predict"`).
+Trong VS Code, chọn interpreter `ai/.venv/bin/python`, mở `ai/run.py`, chọn tác vụ ở `MODE` rồi bấm ▶. Khi chạy file trực tiếp mà không truyền lệnh, chương trình dùng `MODE` (mặc định `"predict"`).
 
-Bạn cũng có thể mở một trong ba file `ai/scripts/train.py`, `ai/scripts/evaluate.py`, `ai/scripts/predict.py` rồi bấm ▶ để chạy ngay tác vụ tương ứng với `ai/config.toml`.
+Bạn cũng có thể mở `ai/scripts/train.py`, `ai/scripts/evaluate.py`, `ai/scripts/inference.py` hoặc `ai/scripts/quantize.py` rồi bấm ▶ để chạy tác vụ tương ứng.
 
 Trên máy mới, trỏ các đường dẫn ảnh tới dataset HR của bạn. Để đo hoặc phóng thử, chọn checkpoint ESPCN ×2 đã sao chép sang máy, hoặc dùng `best.pth` từ lượt train mới.
 
 ## Đổi thông số ở đâu?
 
-Đường dẫn tương đối trong TOML được tính **từ thư mục chứa file cấu hình**. Với `ai/config.toml`, giá trị `"runs/lan_01/best.pth"` trỏ đến `ai/runs/lan_01/best.pth`. Bạn cũng có thể điền đường dẫn tuyệt đối cho dataset và ảnh ngoài dự án.
+Đường dẫn tương đối trong TOML được tính **từ thư mục chứa file cấu hình**. Với `ai/configs/espcn_x2.toml`, giá trị `"../checkpoints/lan_01/best.pth"` trỏ đến `ai/checkpoints/lan_01/best.pth`. Bạn cũng có thể điền đường dẫn tuyệt đối cho dataset và ảnh ngoài dự án.
 
 | Việc muốn làm | Nhóm | Trường cần đổi |
 |---|---|---|
@@ -82,11 +99,12 @@ Trên máy mới, trỏ các đường dẫn ảnh tới dataset HR của bạn.
 | Chọn ảnh để tìm checkpoint tốt nhất khi train | `[validation]` | Đổi `images_dir`, `image_pattern`, dải ID, giới hạn ảnh và kích thước vùng cắt. |
 | Đo một checkpoint trên một ảnh | `[evaluate]` | Chọn `checkpoint`, điền đường dẫn ảnh HR vào `image`. |
 | Đo trên một thư mục | `[evaluate]` | Đặt `image = ""`, chọn `images_dir` và `image_pattern`. Đặt `first_id = 0`, `last_id = 0` để dùng cả tên ảnh tùy ý. |
-| Báo điểm trên tập test độc lập | `[test]` | Chọn `checkpoint` sau khi xem điểm validation. Mặc định `images_dir` trỏ tới `data/Set5_HR`. |
+| Báo điểm trên tập test độc lập | `[test]` | Chọn `checkpoint` sau khi xem điểm validation. Mặc định `images_dir` trỏ tới `../../dataset/test/Set5_HR`. |
 | Phóng thử và so sánh một ảnh | `[predict]` | Chọn `input_image`, checkpoint chính, `algorithms` và `output_dir`. Thêm checkpoint vào `[predict.extra_checkpoints]`. |
 | Xem toàn bộ trọng số và bias | `[weights]` | Đặt `checkpoint` thành đường dẫn tới file `.pth` cần xem. |
+| Xuất trọng số kernel INT8 | `[quantize]` | Chọn `checkpoint` đầu vào và tệp `.npz` ở `output_file`. |
 
-Khi chạy trực tiếp bằng Python, dùng `--config` để chọn file TOML khác, ví dụ `python -m ai.run train --config ai/lan_02.toml`. Tùy chọn này cũng dùng được với `evaluate`, `test` và `predict`.
+Khi chạy trực tiếp bằng Python, dùng `--config` để chọn file TOML khác, ví dụ `python -m ai.run train --config ai/configs/lan_02.toml`. Tùy chọn này cũng dùng được với `evaluate`, `test`, `predict` và `quantize`.
 
 ## Train mới và train tiếp
 
@@ -96,7 +114,7 @@ Ví dụ, để train **100 ảnh**, lấy **4 vùng/ảnh** trong **20 epoch**,
 max_images = 100
 patches_per_image = 4
 epochs = 20
-output_dir = "runs/100anh_20epoch"
+output_dir = "../checkpoints/100anh_20epoch"
 ```
 
 Một epoch trong ví dụ có 400 cặp LR–HR. Với `batch_size = 16`, Adam cập nhật 25 lần mỗi epoch. Với `patch_size = 64`, mỗi vùng HR 64×64 tạo một vùng LR 32×32 bằng bicubic. `max_images = 0` chọn toàn bộ ảnh khớp bộ lọc.
@@ -104,8 +122,8 @@ Một epoch trong ví dụ có 400 cặp LR–HR. Với `batch_size = 16`, Adam 
 | Điểm bắt đầu | Cấu hình trong `[train]` |
 |---|---|
 | Từ đầu | Đặt `init_weights = ""`, `resume_from = ""` và chọn `output_dir` mới. |
-| Một lượt mới dùng trọng số có sẵn | Gán `init_weights = "checkpoints/espcn_x2_best.pth"`, để `resume_from = ""` và chọn `output_dir` mới. Epoch bắt đầu từ 1 với Adam mới. |
-| Tiếp tục lượt đang chạy | Gán `resume_from = "runs/100anh_20epoch/last.pth"`, để `init_weights = ""`, giữ thư mục kết quả và đặt `epochs` thành tổng số epoch mong muốn. Từ epoch 20 đến 50 sẽ train thêm 30 epoch. |
+| Một lượt mới dùng trọng số có sẵn | Gán `init_weights = "../../weights/fp32/espcn_x2_best.pth"`, để `resume_from = ""` và chọn `output_dir` mới. Epoch bắt đầu từ 1 với Adam mới. |
+| Tiếp tục lượt đang chạy | Gán `resume_from = "../checkpoints/100anh_20epoch/last.pth"`, để `init_weights = ""`, giữ thư mục kết quả và đặt `epochs` thành tổng số epoch mong muốn. Từ epoch 20 đến 50 sẽ train thêm 30 epoch. |
 
 Sau mỗi epoch, `last.pth` lưu trạng thái Adam, scheduler và lịch sử để train tiếp. `best.pth` giữ trọng số có PSNR validation cao nhất. `metrics.csv` ghi `epoch`, `train_mse`, `val_psnr` và `learning_rate` thực tế dùng trong epoch đó. Khi resume, CSV tiếp tục từ lịch sử trong `last.pth`. Checkpoint cũ bắt đầu ghi từ epoch train tiếp đầu tiên. Chọn `output_dir` riêng để giữ kết quả của từng thí nghiệm.
 
@@ -117,18 +135,20 @@ Muốn đo hoặc thử mô hình mới, đổi trường `checkpoint` trong **c
 
 **Đo PSNR** cần ảnh HR làm đáp án. Mặc định, cả `[validation]` và `[evaluate]` chọn `0801.png` đến `0900.png` của DIV2K. Mỗi ảnh cung cấp vùng Y ở giữa kích thước 640×480, thu nhỏ thành LR 320×240. ESPCN và bicubic phóng cùng ảnh LR, sau đó so với HR. PSNR trung bình là trung bình điểm của từng ảnh. Chênh lệch dương nghĩa là ESPCN đạt PSNR cao hơn bicubic.
 
-- Để đo riêng ảnh `0801.png`, đặt `[evaluate].image` thành `"data/DIV2K_valid_HR/0801.png"`. Một đường dẫn cụ thể được ưu tiên hơn các bộ lọc thư mục.
+- Để đo riêng ảnh `0801.png`, đặt `[evaluate].image` thành `"../../dataset/DIV2K/DIV2K_valid_HR/0801.png"`. Một đường dẫn cụ thể được ưu tiên hơn các bộ lọc thư mục.
 - Để đo toàn ảnh, đặt cả `crop_width = 0` và `crop_height = 0`. Với ảnh có chiều lẻ, vùng đo lấy kích thước chẵn để tạo cặp ×2.
 - Để so hai checkpoint, chạy `evaluate` hai lần trên cùng ảnh và vùng cắt, chỉ đổi `[evaluate].checkpoint`.
 
-Để báo kết quả trên **Set5**, giải nén [Set5_HR.tar.gz](https://huggingface.co/datasets/eugenesiow/Set5/resolve/main/data/Set5_HR.tar.gz) vào `ai/data` để có thư mục `ai/data/Set5_HR` chứa năm ảnh PNG. Sau khi chọn checkpoint theo validation, trỏ `[test].checkpoint` tới file đó và chạy `make test` hoặc `python -m ai.run test`. Mặc định lệnh tạo LR ×2 bằng bicubic từ kênh Y của ảnh HR rồi cho ESPCN và bicubic phóng cùng ảnh LR. Điểm là trung bình PSNR Y trên toàn vùng ảnh chẵn. Khi đối chiếu với bài báo, kiểm tra cách tạo LR và quy ước cắt biên của bài báo.
+Để báo kết quả trên **Set5**, giải nén [Set5_HR.tar.gz](https://huggingface.co/datasets/eugenesiow/Set5/resolve/main/data/Set5_HR.tar.gz) vào `dataset/test/` để có thư mục `dataset/test/Set5_HR` chứa năm ảnh PNG. Sau khi chọn checkpoint theo validation, trỏ `[test].checkpoint` tới file đó và chạy `make test` hoặc `python -m ai.run test`. Mặc định lệnh tạo LR ×2 bằng bicubic từ kênh Y của ảnh HR rồi cho ESPCN và bicubic phóng cùng ảnh LR. Điểm là trung bình PSNR Y trên toàn vùng ảnh chẵn. Khi đối chiếu với bài báo, kiểm tra cách tạo LR và quy ước cắt biên của bài báo.
 
 **Thử ảnh** dùng ảnh LR ở kích thước gốc. Ví dụ ảnh 421×315 cho kết quả 842×630. Với ảnh màu, ESPCN phóng kênh Y và dùng Bicubic cho hai kênh màu. Các thuật toán nội suy chạy trực tiếp trên ảnh đầu vào. Ảnh PNG giữ kênh trong suốt.
 
 Mỗi lần chạy `make predict` tạo một thư mục mới trong `[predict].output_dir`. Mở `comparison.png` để xem ảnh LR và các ảnh SR cạnh nhau, kèm cùng một vùng chi tiết. Thư mục có `input_lr.png`, ảnh `*_x2.png` của từng phương pháp và `metrics.csv`. Cột `elapsed_ms` đo một lần xử lý ảnh trong bộ nhớ, tách khỏi thời gian nạp checkpoint và ghi file.
 
-- Đổi `[predict].checkpoint` để chọn checkpoint ESPCN chính. Thêm dòng như `espcn_old = "checkpoints/espcn_x2_best.pth"` dưới `[predict.extra_checkpoints]` để đối chiếu thêm phiên bản. Danh sách `algorithms` nhận `nearest`, `bilinear`, `bicubic` và `lanczos`.
+- Đổi `[predict].checkpoint` để chọn checkpoint ESPCN chính. Thêm dòng như `espcn_old = "../../weights/fp32/espcn_x2_best.pth"` dưới `[predict.extra_checkpoints]` để đối chiếu thêm phiên bản. Danh sách `algorithms` nhận `nearest`, `bilinear`, `bicubic` và `lanczos`.
 - Điền `reference_image` nếu có ảnh HR cùng cảnh, căn chỉnh với LR và đúng kích thước ×2. Kết quả sẽ có `reference_hr.png`, PSNR, SSIM và MAE trên kênh Y. Các cột chất lượng để trống khi thiếu ảnh HR.
 - Cấu hình cũ dùng `output_image` vẫn xuất một ảnh ESPCN vào đường dẫn đó.
 
-Mã xử lý ba lệnh nằm trong [ai/scripts/](ai/scripts/). [ai/model.py](ai/model.py) định nghĩa mạng và [ai/dataset.py](ai/dataset.py) tạo cặp LR–HR để train.
+## Xuất trọng số INT8
+
+Chọn checkpoint trong `[quantize]` rồi chạy `make quantize`. Tệp `.npz` mặc định được lưu ở `weights/quantized/espcn_x2_int8.npz`. Mỗi lớp tích chập có kernel INT8 đối xứng trong khoảng −127 đến 127, một hệ số FP32 cho cả kernel và bias FP32. Ví dụ, nhân mảng `conv1.weight` với `conv1.weight.scale` để xấp xỉ trọng số FP32 của lớp đầu tiên. FPGA sẽ cần dùng các hệ số và bias này theo định dạng số của RTL.

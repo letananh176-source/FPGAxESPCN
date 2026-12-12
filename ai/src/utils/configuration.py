@@ -4,6 +4,8 @@ from pathlib import Path
 import tomllib
 
 
+AI_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG = AI_DIR / "configs" / "espcn_x2.toml"
 IMAGE_SELECTION = {
     "images_dir": str, "image_pattern": str, "image": str,
     "first_id": int, "last_id": int, "max_images": int,
@@ -32,12 +34,18 @@ SECTIONS = {
         "algorithms": list, "extra_checkpoints": dict,
     },
     "weights": {"checkpoint": str},
+    "quantize": {"checkpoint": str, "output_file": str},
 }
 PATH_KEYS = {
     "images_dir", "image", "checkpoint", "output_dir", "init_weights", "resume_from",
-    "input_image", "output_image", "reference_image",
+    "input_image", "output_image", "reference_image", "output_file",
 }
 OPTIONAL_PREDICT_PATHS = {"output_dir", "output_image", "reference_image"}
+
+
+def default_config():
+    local = DEFAULT_CONFIG.with_suffix(".local.toml")
+    return local if local.is_file() else DEFAULT_CONFIG
 
 
 def read_config(path, mode):
@@ -85,7 +93,7 @@ def read_config(path, mode):
         if predict["output_dir"] and predict["output_image"]:
             raise ValueError("Trong [predict], chỉ chọn một trong hai mục output_dir và output_image.")
         if not (predict["output_dir"] or predict["output_image"]):
-            predict["output_dir"] = path.parent / "runs" / "predict"
+            predict["output_dir"] = AI_DIR / "outputs" / "predict"
         extra_checkpoints = {}
         for label, checkpoint in predict["extra_checkpoints"].items():
             if not isinstance(checkpoint, str) or not checkpoint.strip():

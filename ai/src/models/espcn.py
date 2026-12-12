@@ -1,8 +1,4 @@
-# File: /Users/tananh/FPGAxESPCN/ai/model.py
-# Mục đích: Định nghĩa mạng ESPCN rút gọn để phóng to kênh Y lên 2 lần.
-# Đầu vào: Batch ảnh LR có kích thước (N, 1, H, W).
-# Đầu ra: Batch ảnh dự đoán SR có kích thước (N, 1, 2H, 2W).
-# Khi chạy trực tiếp: Kiểm tra kích thước đầu ra bằng một batch ảnh DIV2K.
+"""Mạng ESPCN rút gọn phóng kênh Y từ (N, 1, H, W) lên (N, 1, 2H, 2W)."""
 
 import torch
 from torch import nn
@@ -29,16 +25,18 @@ class ESPCN(nn.Module):
 
 
 if __name__ == "__main__":
+    import sys
     from pathlib import Path
-    from torch.utils.data import DataLoader
-    if __package__:
-        from .dataset import DIV2KTrainDataset
-    else:
-        from dataset import DIV2KTrainDataset
 
-    # Lấy một batch thật bằng bộ đọc dữ liệu đã viết ở bước 9.
-    ai_dir = Path(__file__).resolve().parent
-    dataset = DIV2KTrainDataset(ai_dir / "data" / "DIV2K_train_HR")
+    from torch.utils.data import DataLoader
+
+    project_dir = Path(__file__).resolve().parents[3]
+    if not __package__:
+        sys.path.insert(0, str(project_dir))
+
+    from ai.src.datasets.div2k import DIV2KTrainDataset
+
+    dataset = DIV2KTrainDataset(project_dir / "dataset" / "DIV2K" / "DIV2K_train_HR")
     loader = DataLoader(dataset, batch_size=16)
     lr_batch, hr_batch = next(iter(loader))
 

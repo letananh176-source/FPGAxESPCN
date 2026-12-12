@@ -2,25 +2,18 @@
 
 import random
 from pathlib import Path
+import sys
 
-import numpy as np
-import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+from ai.src.utils.degradation import downsample_x2, image_luma, to_luma_tensor
+
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
-
-
-def image_luma(image):
-    """Đưa ảnh về kênh độ sáng 8 bit mà mạng ESPCN dùng làm đầu vào."""
-    if image.mode.startswith("I;16"):
-        # 0…65535 → 0…255, làm tròn trước khi đưa về uint8.
-        pixels = np.asarray(image, dtype=np.uint32)
-        return Image.fromarray(((pixels + 128) // 257).astype(np.uint8))
-    if image.mode in {"1", "L", "LA", "I", "F"}:
-        return image.convert("L")
-    return image.convert("RGB").convert("YCbCr").getchannel("Y")
 
 
 def image_paths(image_dir, image_pattern, max_images=0):
@@ -72,18 +65,15 @@ class DIV2KTrainDataset(Dataset):
             patch = image.crop((left, top, left + size, top + size))
 
         hr = image_luma(patch)
-        lr = hr.resize((size // 2, size // 2), Image.Resampling.BICUBIC)
+        lr = downsample_x2(hr)
         return self.to_tensor(lr), self.to_tensor(hr)
 
-    @staticmethod
-    def to_tensor(image):
-        pixels = np.array(image, dtype=np.float32) / 255.0
-        return torch.from_numpy(pixels).unsqueeze(0)
+    to_tensor = staticmethod(to_luma_tensor)
 
 
 if __name__ == "__main__":
-    ai_dir = Path(__file__).resolve().parent
-    dataset = DIV2KTrainDataset(ai_dir / "data" / "DIV2K_train_HR")
+    project_dir = Path(__file__).resolve().parents[3]
+    dataset = DIV2KTrainDataset(project_dir / "dataset" / "DIV2K" / "DIV2K_train_HR")
     train_loader = DataLoader(dataset, batch_size=16, shuffle=True)
     lr_batch, hr_batch = next(iter(train_loader))
     print("Số ảnh gốc:", len(dataset.image_paths))

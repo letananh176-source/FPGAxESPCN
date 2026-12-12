@@ -1,4 +1,4 @@
-"""Chạy từ VS Code hoặc dùng: python -m ai.run {train,evaluate,test,predict}."""
+"""Chạy các tác vụ ESPCN ×2 từ Terminal hoặc VS Code."""
 
 import argparse
 from pathlib import Path
@@ -7,25 +7,23 @@ import sys
 if not __package__:  # Hỗ trợ nút Run Python File và python ai/run.py.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from ai.configuration import read_config
+from ai.src.utils.configuration import AI_DIR, default_config, read_config
 
 
-# Khi bấm ▶ trong VS Code, đổi thành "train", "evaluate", "test" hoặc "predict".
+# Khi bấm ▶ trong VS Code, chọn một tác vụ trong MODES.
 MODE = "predict"
-# Khi dùng Terminal, --config cho phép chọn file khác mà không cần sửa dòng này.
-DEFAULT_CONFIG = Path(__file__).with_name("config.toml")
-MODES = ("train", "evaluate", "test", "predict")
+MODES = ("train", "evaluate", "test", "predict", "quantize")
 
 
 def main(argv=None, *, default_mode=None, continue_training=False):
-    parser = argparse.ArgumentParser(description="Train, đo PSNR hoặc phóng ảnh bằng ESPCN ×2.")
+    parser = argparse.ArgumentParser(description="Train, đo PSNR, phóng ảnh hoặc lượng tử hóa ESPCN ×2.")
     parser.add_argument("mode", nargs="?", choices=MODES,
                         default=default_mode or MODE, help="Tác vụ cần chạy")
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG,
-                        help="File TOML chứa đường dẫn và thông số (mặc định ai/config.toml)")
+    parser.add_argument("--config", type=Path, default=default_config(),
+                        help="File TOML chứa đường dẫn và thông số (mặc định: %(default)s)")
     args = parser.parse_args(argv)
     if args.mode not in MODES:
-        parser.error("MODE phải là train, evaluate, test hoặc predict.")
+        parser.error(f"MODE phải là một trong các tác vụ: {', '.join(MODES)}.")
     try:
         config = read_config(args.config, args.mode)
         print(f"Tác vụ: {args.mode} | Cấu hình: {args.config.expanduser().resolve()}", flush=True)
@@ -38,14 +36,16 @@ def main(argv=None, *, default_mode=None, continue_training=False):
                 if last.is_file():
                     train["resume_from"] = last
                 else:
-                    train["init_weights"] = DEFAULT_CONFIG.parent / "checkpoints/espcn_x2_epoch_01.pth"
+                    train["init_weights"] = AI_DIR.parent / "weights" / "fp32" / "espcn_x2_epoch_01.pth"
         elif args.mode in {"evaluate", "test"}:
             from ai.scripts.evaluate import run as score
 
             score(config, section_name=args.mode)
             return
+        elif args.mode == "quantize":
+            from ai.scripts.quantize import run
         else:
-            from ai.scripts.predict import run
+            from ai.scripts.inference import run
         run(config)
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(1, f"Lỗi: {exc}\n")
