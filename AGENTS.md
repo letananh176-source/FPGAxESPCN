@@ -1,6 +1,7 @@
-# Project Memory
+# Bộ nhớ dự án
 
-1. Đầu mỗi phiên, đọc `docs/PROJECT_CONTEXT.md` rồi `docs/PROGRESS.md` trước khi tìm kiếm hay mở source. Dùng hai tệp này để chọn phạm vi làm việc.
-2. Chỉ đọc source liên quan trực tiếp đến yêu cầu. Nếu cần tìm thêm, giới hạn `git ls-files -- <đường-dẫn>` hoặc `rg` vào module liên quan. Bỏ qua `dataset/`, `.venv/`, cache, `ai/checkpoints/`, `weights/`, `ai/outputs/` và các đầu ra sinh tự động, kể cả khi Git theo dõi chúng, trừ khi tác vụ cần đến.
-3. Sau mỗi thay đổi quan trọng, tự cập nhật Project Memory trước khi kết thúc tác vụ. Cập nhật `PROJECT_CONTEXT.md` khi kiến trúc, cấu hình hoặc lệnh đổi. Cập nhật `PROGRESS.md` khi trạng thái, kết quả kiểm chứng, vướng mắc hoặc bước tiếp theo đổi.
-4. Thay thông tin cũ bằng trạng thái mới nhất. Chỉ ghi điều đã xác minh, đánh dấu phần chưa kiểm chứng, bỏ lịch sử chat và giữ tổng ba tệp khoảng 2.000 token trở xuống.
+- Khi bắt đầu tác vụ đáng kể trong dự án, đọc [bối cảnh](docs/PROJECT_CONTEXT.md). Khi tiếp tục công việc, đọc thêm [tiến độ](docs/PROGRESS.md). Tận dụng nội dung còn mới trong phiên. Dùng ghi chú làm chỉ mục. Xác minh chi tiết trong mã và cấu hình hiện hành.
+- Không quét toàn kho theo mặc định. Giới hạn `git ls-files -- <thư mục>`, `git grep` hoặc `rg` theo mô-đun và ký hiệu liên quan.
+- Chỉ mở môi trường ảo, `dataset/`, cache, `ai/checkpoints/`, `weights/`, tệp nhị phân, `ai/outputs/`, dữ liệu sinh tự động và sản phẩm mô phỏng hoặc build khi tác vụ trực tiếp cần, kể cả khi Git theo dõi.
+- Sau thay đổi đáng kể về triển khai hoặc kiến trúc, cập nhật phần liên quan trước khi bàn giao. Ghi cấu trúc, cấu hình và lệnh vào bối cảnh. Ghi trạng thái, kiểm chứng, vướng mắc và bước kế vào tiến độ.
+- Thay thông tin lỗi thời, đánh dấu điều chưa kiểm chứng, bỏ lịch sử chat. Giữ tổng ba tệp dưới khoảng 2.000 token khi có thể.
