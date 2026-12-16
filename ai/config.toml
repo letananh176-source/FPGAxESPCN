@@ -1,3 +1,8 @@
+# Số luồng PyTorch cho mỗi phép tính CPU của ai.run. Xóa dòng cpu_threads để dùng mặc định PyTorch.
+# Mac M3 8 nhân: gợi ý 4 khi dùng máy song song, tối đa 8 khi dành máy cho tác vụ.
+# Đây là gợi ý theo số nhân. Độ nóng và độ phản hồi còn tùy tải thực tế.
+cpu_threads = 4
+
 [train]
 images_dir = "../dataset/DF2K/DF2K_train_HR"
 image_pattern = "*"

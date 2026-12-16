@@ -1,6 +1,6 @@
 # Trạng thái hiện tại
 
-Mốc khảo sát Git `8570c09` trên `main`.
+Đã kiểm tra `cpu_threads` trên M3 với 4 và 8 luồng (ESPCN forward/backward trên tensor mẫu), cấu hình cũ và giá trị sai.
 
 - **Đã triển khai trong source.** Train ESPCN ×2 từ đầu, khởi tạo từ trọng số hoặc resume, với LR bicubic hay BSRGAN. Có đánh giá PSNR/LPIPS, dự đoán so sánh và xuất kernel INT8.
 - **Đã kiểm tra.** `make help`, `make -n` cho sáu tác vụ và `python3 -m ai.run --help` chạy thành công. Bộ đọc TOML nạp được cấu hình cho cả sáu tác vụ. Project Memory đã thiết lập.

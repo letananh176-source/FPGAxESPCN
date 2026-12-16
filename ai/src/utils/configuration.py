@@ -49,6 +49,11 @@ def read_config(path, mode):
     with path.open("rb") as handle:
         config = tomllib.load(handle)
 
+    if "cpu_threads" in config:
+        threads = config["cpu_threads"]
+        if type(threads) is not int or threads < 1:
+            raise ValueError("cpu_threads phải là số nguyên dương.")
+
     # Các cấu hình cũ chọn checkpoint để xem trọng số trong [predict].
     if mode == "weights" and "weights" not in config and isinstance(config.get("predict"), dict):
         config["weights"] = {"checkpoint": config["predict"].get("checkpoint", "")}

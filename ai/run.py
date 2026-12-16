@@ -26,6 +26,11 @@ def main(argv=None, *, default_mode=None, continue_training=False):
         parser.error(f"MODE phải là một trong các tác vụ: {', '.join(MODES)}.")
     try:
         config = read_config(args.config, args.mode)
+        if "cpu_threads" in config:
+            import torch
+
+            torch.set_num_threads(config["cpu_threads"])
+            print(f"Luồng CPU PyTorch: {torch.get_num_threads()}", flush=True)
         print(f"Tác vụ: {args.mode} | Cấu hình: {args.config.expanduser().resolve()}", flush=True)
         if args.mode == "train":
             from ai.scripts.train import run
