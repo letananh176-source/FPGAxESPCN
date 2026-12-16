@@ -43,7 +43,10 @@ def save_metrics(history, path):
     temporary = Path(file.name)
     try:
         with file:
-            writer = csv.DictWriter(file, fieldnames=METRICS_FIELDS)
+            fields = METRICS_FIELDS
+            if any("train_l1" in row for row in history):
+                fields += ("train_l1",)
+            writer = csv.DictWriter(file, fieldnames=fields)
             writer.writeheader()
             writer.writerows(history)
         temporary.replace(path)
@@ -56,9 +59,9 @@ def copy_weights(model):
     return {name: tensor.detach().cpu().clone() for name, tensor in model.state_dict().items()}
 
 
-def train_epoch(model, loader, optimizer, device):
+def train_epoch(model, loader, optimizer, device, loss_name="mse"):
     model.train()
-    loss_fn = nn.MSELoss()
+    loss_fn = nn.L1Loss() if loss_name == "l1" else nn.MSELoss()
     total_loss = 0.0
     for lr, hr in loader:
         lr, hr = lr.to(device), hr.to(device)
@@ -69,7 +72,7 @@ def train_epoch(model, loader, optimizer, device):
         total_loss += loss.item() * lr.size(0)
     mean_loss = total_loss / len(loader.dataset)
     if not math.isfinite(mean_loss):
-        raise ValueError("MSE không hữu hạn. Kiểm tra checkpoint và learning_rate.")
+        raise ValueError(f"{loss_name.upper()} không hữu hạn. Kiểm tra checkpoint và learning_rate.")
     return mean_loss
 
 
@@ -82,6 +85,9 @@ def run(config):
     milestones = options.get("scheduler_milestones", [])
     gamma = options.get("scheduler_gamma", 0.1)
     lr_degradation = options.get("lr_degradation", "bicubic")
+    loss_name = options.get("loss", "mse")
+    if loss_name not in ("mse", "l1"):
+        raise ValueError('train.loss phải là "mse" hoặc "l1".')
     if type(epochs) is not int or epochs < 1:
         raise ValueError("train.epochs phải là tổng số epoch nguyên dương.")
     if type(batch_size) is not int or batch_size < 1:
@@ -102,6 +108,7 @@ def run(config):
         options["images_dir"], options["image_pattern"], options["max_images"],
         options["patches_per_image"], options["patch_size"],
         lr_degradation=lr_degradation,
+        bsrgan_probability=options.get("bsrgan_probability", 0.3),
     )
     generator = torch.Generator()
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=True, generator=generator)
@@ -168,7 +175,7 @@ def run(config):
     print(f"Thiết bị {device} | {len(dataset.image_paths)} ảnh train | {len(dataset)} patch/epoch | "
           f"{len(loader)} batch/epoch | {len(paths)} ảnh validation | "
           f"learning_rate={optimizer.param_groups[0]['lr']} | seed={seed} | "
-          f"LR train={lr_degradation}", flush=True)
+          f"LR train={lr_degradation} | loss={loss_name}", flush=True)
     if completed == epochs:
         # Hỗ trợ sao chép lượt train đã hoàn tất sang output_dir mới.
         checkpoint.update(best_epoch=best_epoch, best_psnr=best_psnr, best_model_state_dict=best_weights)
@@ -183,7 +190,11 @@ def run(config):
         random.seed(seed + epoch)
         generator.manual_seed((seed + epoch) % 2**63)
         epoch_lr = optimizer.param_groups[0]["lr"]
-        mean_loss = train_epoch(model, loader, optimizer, device)
+        # Pillow RGB dùng 4 byte/pixel. Với tập lớn, đọc theo patch để giới hạn RAM.
+        cache_bytes = len(dataset) * dataset.patch_size**2 * 4
+        if lr_degradation == "mixed" and dataset.patches_per_image > 1 and cache_bytes <= 512 * 1024**2:
+            dataset.prepare_epoch(seed + epoch, min(4, torch.get_num_threads()))
+        mean_loss = train_epoch(model, loader, optimizer, device, loss_name)
         scores = score_model(model, paths, device, validation, lpips_metric=lpips_metric)
         psnr = scores.psnr
         if math.isnan(psnr):
@@ -195,7 +206,7 @@ def run(config):
         if improved or epoch == completed + 1:
             save_checkpoint(best_weights, best_path)
         history.append({
-            "epoch": epoch, "train_mse": mean_loss, "val_psnr": psnr,
+            "epoch": epoch, f"train_{loss_name}": mean_loss, "val_psnr": psnr,
             "learning_rate": epoch_lr, "val_lpips": scores.lpips,
         })
         if scheduler is not None:
@@ -208,12 +219,14 @@ def run(config):
             "metrics_history": history,
             "seed": seed,
             "lr_degradation": lr_degradation,
+            "bsrgan_probability": dataset.bsrgan_probability,
+            "loss": loss_name,
             "best_epoch": best_epoch,
             "best_psnr": best_psnr,
             "best_model_state_dict": best_weights,
         }, last_path)
         save_metrics(history, metrics_path)
-        print(f"Epoch {epoch}/{epochs} | MSE train {mean_loss:.6f} | "
+        print(f"Epoch {epoch}/{epochs} | {loss_name.upper()} train {mean_loss:.6f} | "
               f"PSNR validation {psnr:.2f} dB | LPIPS validation {scores.lpips:.4f} | "
               f"LR {epoch_lr:.6g} | tốt nhất {best_psnr:.2f} dB (epoch {best_epoch})",
               flush=True)

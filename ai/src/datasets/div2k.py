@@ -1,5 +1,6 @@
 """Đọc ảnh HR và tạo cặp patch LR/HR cho ESPCN ×2."""
 
+from concurrent.futures import ThreadPoolExecutor
 import random
 from pathlib import Path
 import sys
@@ -41,13 +42,18 @@ class DIV2KTrainDataset(Dataset):
     """Mỗi ảnh HR cung cấp patches_per_image vùng cắt ngẫu nhiên trong mỗi epoch."""
 
     def __init__(self, image_dir, image_pattern="*.png", max_images=0,
-                 patches_per_image=1, patch_size=64, *, lr_degradation="bicubic"):
+                 patches_per_image=1, patch_size=64, *, lr_degradation="bicubic",
+                 bsrgan_probability=0.3):
         if type(patches_per_image) is not int or patches_per_image < 1:
             raise ValueError("patches_per_image phải là số nguyên dương.")
         if type(patch_size) is not int or patch_size < 2 or patch_size % 2:
             raise ValueError("patch_size là cạnh patch HR và phải là số nguyên dương chẵn.")
-        if lr_degradation not in ("bicubic", "bsrgan"):
-            raise ValueError('train.lr_degradation phải là "bicubic" hoặc "bsrgan".')
+        if lr_degradation not in ("bicubic", "bsrgan", "mixed"):
+            raise ValueError('train.lr_degradation phải là "bicubic", "bsrgan" hoặc "mixed".')
+        if not 0 <= bsrgan_probability <= 1:
+            raise ValueError("train.bsrgan_probability phải nằm trong [0, 1].")
+        self.bsrgan_probability = bsrgan_probability
+        self.patches = []
         self.image_paths = image_paths(image_dir, image_pattern, max_images)
         self.patches_per_image = patches_per_image
         self.patch_size = patch_size
@@ -56,21 +62,38 @@ class DIV2KTrainDataset(Dataset):
     def __len__(self):
         return len(self.image_paths) * self.patches_per_image
 
-    def __getitem__(self, index):
-        path = self.image_paths[index // self.patches_per_image]
+    def _crop(self, image, rng):
         size = self.patch_size
-        with Image.open(path) as image:
-            if min(image.size) < size:
-                raise ValueError(
-                    f"Ảnh {path} có kích thước {image.width}×{image.height}, "
-                    f"quá nhỏ để cắt patch_size={size}."
-                )
-            left = random.randint(0, image.width - size)
-            top = random.randint(0, image.height - size)
-            patch = image.crop((left, top, left + size, top + size))
+        if min(image.size) < size:
+            raise ValueError(f"Ảnh {image.filename} quá nhỏ để cắt patch_size={size}.")
+        left = rng.randint(0, image.width - size)
+        top = rng.randint(0, image.height - size)
+        return image.crop((left, top, left + size, top + size))
+
+    def prepare_epoch(self, seed, workers):
+        """Giải mã mỗi ảnh một lần, giữ các patch nhỏ trong RAM trước khi xáo trộn."""
+        def crop_image(index):
+            rng = random.Random(f"{seed}:{index}")
+            with Image.open(self.image_paths[index]) as image:
+                return [self._crop(image, rng) for _ in range(self.patches_per_image)]
+
+        self.patches.clear()
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for patches in pool.map(crop_image, range(len(self.image_paths))):
+                self.patches.extend(patches)
+
+    def __getitem__(self, index):
+        if self.patches:
+            patch = self.patches[index]
+        else:
+            with Image.open(self.image_paths[index // self.patches_per_image]) as image:
+                patch = self._crop(image, random)
 
         hr = image_luma(patch)
-        if self.lr_degradation == "bsrgan":
+        use_bsrgan = self.lr_degradation == "bsrgan"
+        if self.lr_degradation == "mixed":
+            use_bsrgan = random.random() < self.bsrgan_probability
+        if use_bsrgan:
             rng = np.random.default_rng(random.getrandbits(64))
             lr = image_luma(bsrgan_x2(image_rgb(patch), rng))
         else:

@@ -1,0 +1,77 @@
+# make train CONFIG=ai/config_w55_3.toml
+# M3 8 nhân: 4 luồng PyTorch trên CPU. Tải thực tế tùy bước xử lý.
+cpu_threads = 4
+
+[train]
+images_dir = "../dataset/DF2K/DF2K_train_HR"
+image_pattern = "*"
+max_images = 0
+patches_per_image = 1
+patch_size = 64
+lr_degradation = "bsrgan"                           # "bicubic" hoặc "bsrgan"
+epochs = 3
+batch_size = 16
+learning_rate = 0.0003
+scheduler_milestones = [2]
+scheduler_gamma = 0.3
+seed = 42
+device = "cpu"
+output_dir = "checkpoints/w55_3"
+init_weights = "checkpoints/espcn_x2_df2k/best.pth"
+resume_from = ""
+
+[validation]
+images_dir = "../dataset/DIV2K/DIV2K_valid_HR"
+image_pattern = "*.png"
+image = ""
+first_id = 801
+last_id = 900
+max_images = 0
+crop_width = 640
+crop_height = 480
+
+# best.pth giữ trọng số DF2K ban đầu (epoch 0). Dùng last.pth để đo W55_3 sau 3 epoch BSRGAN.
+[evaluate]
+checkpoint = "checkpoints/w55_3/last.pth"
+device = "cpu"
+images_dir = "../dataset/DIV2K/DIV2K_valid_HR"
+image_pattern = "*.png"
+image = ""
+first_id = 801
+last_id = 900
+max_images = 0
+crop_width = 640
+crop_height = 480
+
+[test]
+checkpoint = "checkpoints/w55_3/last.pth"
+device = "cpu"
+images_dir = "../dataset/test/Set5_HR"
+image_pattern = "*.png"
+image = ""
+first_id = 0
+last_id = 0
+max_images = 0
+crop_width = 0
+crop_height = 0
+
+[predict]
+checkpoint = "checkpoints/w55_3/last.pth"
+input_image = "../dataset/test/custom/lamvlog_LR_540p.png"
+output_dir = "outputs/predict/w55_3"
+device = "cpu"
+algorithms = ["bicubic"]
+reference_image = "../dataset/test/custom/lamvlog_HR.png"
+
+[predict.extra_checkpoints]
+w55_2 = "checkpoints/w55_2/best.pth"
+w55_1 = "checkpoints/w55_1/best.pth"
+df2k_old = "checkpoints/espcn_x2_df2k/best.pth"
+espcn_old = "../weights/fp32/espcn_x2_best.pth"
+
+[weights]
+checkpoint = "checkpoints/w55_3/last.pth"
+
+[quantize]
+checkpoint = "checkpoints/w55_3/last.pth"
+output_file = "../weights/quantized/w55_3_int8.npz"

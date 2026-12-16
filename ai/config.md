@@ -40,12 +40,15 @@ Giá trị `max_images = 0` dùng toàn bộ ảnh khớp bộ lọc. `patch_siz
 
 Để train từ đầu, đặt cả `init_weights` và `resume_from` thành `""`. Khi nạp checkpoint, điền một trong hai trường.
 
+Đặt `loss = "l1"` để tối ưu sai số tuyệt đối trung bình trên Y. Mặc định `loss = "mse"` tối ưu sai số bình phương trung bình. Trong `metrics.csv`, mỗi epoch ghi vào cột tương ứng `train_l1` hoặc `train_mse`. Khi resume, các epoch mới dùng loss và chế độ tạo LR trong TOML.
+
 ### Chọn cách tạo ảnh LR
 
 Đặt `lr_degradation` trong `[train]`, rồi chạy `make train` hoặc `make train CONFIG=ai/ten_cau_hinh.toml`.
 
 | Giá trị | Cách tạo cặp LR–HR |
 |---|---|
+| `"mixed"` | Chọn ngẫu nhiên cho từng patch. `bsrgan_probability = 0.3` (mặc định) cho xác suất 30% BSRGAN và 70% bicubic. Giá trị hợp lệ từ 0 đến 1. |
 | `"bicubic"` | Thu nhỏ patch kênh Y bằng bicubic. Đây là mặc định khi file TOML cũ thiếu trường này. |
 | `"bsrgan"` | Suy giảm patch RGB bằng cách xáo thứ tự hai lần làm mờ Gaussian, hai bước resize có thứ tự, nhiễu Gaussian và một lần JPEG tùy xác suất. Luôn nén JPEG ở cuối rồi lấy kênh Y. |
 

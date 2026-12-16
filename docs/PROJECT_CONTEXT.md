@@ -6,7 +6,7 @@ Mục tiêu là phóng ảnh ×2 bằng ESPCN trên kênh độ sáng Y và xu�
 
 | Tác vụ | Luồng và mã cần mở |
 | --- | --- |
-| Train | `ai/src/datasets/div2k.py` cắt patch HR, tạo LR ×2 bằng `ai/src/utils/degradation.py` (bicubic) hoặc `bsrgan.py` cùng thư mục (suy giảm RGB rồi lấy Y). `ai/scripts/train.py` học cặp LR/HR kênh Y bằng MSE và Adam. Ghi `best.pth` theo PSNR validation, `last.pth` để resume và `metrics.csv`. |
+| Train | `ai/src/datasets/div2k.py` cắt patch HR, tạo LR ×2 bằng `ai/src/utils/degradation.py` (bicubic) hoặc `bsrgan.py` cùng thư mục (suy giảm RGB rồi lấy Y). `ai/scripts/train.py` học cặp LR/HR kênh Y bằng Adam với `loss` là `mse` hoặc `l1`. `lr_degradation = "mixed"` chọn BSRGAN theo `bsrgan_probability`, còn lại dùng bicubic. Ghi `best.pth` theo PSNR validation, `last.pth` để resume và `metrics.csv`. |
 | Đánh giá | `ai/scripts/evaluate.py` gọi `ai/src/evaluation.py`. Cắt vùng HR chẵn, tạo LR bicubic và đo PSNR trên Y, LPIPS AlexNet v0.1 trên RGB. `evaluate` và `test` báo cả baseline bicubic. Validation trong train dùng cùng cách tạo LR. |
 | Phóng ảnh | `ai/src/inference.py` dự đoán Y và ghép Cb/Cr nội suy bicubic. `ai/scripts/inference.py` so sánh các checkpoint và phép nội suy, xuất `comparison.png` và `metrics.csv`. Khi có HR tham chiếu, tính PSNR/SSIM/MAE trên Y và LPIPS trên RGB trong `ai/src/utils/metrics.py`. |
 | Trọng số | `ai/scripts/inspect_weights.py` in trọng số và bias. `ai/scripts/quantize.py` xuất `.npz` với kernel INT8 đối xứng, một scale FP32 cho toàn bộ tensor trọng số mỗi lớp và bias FP32. |
