@@ -16,7 +16,7 @@ learning_rate = 0.001
 scheduler_milestones = []
 scheduler_gamma = 0.1
 seed = 42
-device = "auto"
+device = "mps"
 output_dir = "checkpoints/espcn_x2_df2k"
 init_weights = ""
 resume_from = ""
@@ -33,7 +33,7 @@ crop_height = 480
 
 [evaluate]
 checkpoint = "../weights/fp32/espcn_x2_best.pth"
-device = "cpu"
+device = "mps"
 images_dir = "../dataset/DIV2K/DIV2K_valid_HR"
 image_pattern = "*.png"
 image = ""
@@ -45,7 +45,7 @@ crop_height = 480
 
 [test]
 checkpoint = "checkpoints/espcn_x2_df2k/best.pth"
-device = "cpu"
+device = "mps"
 images_dir = "../dataset/test/Set5_HR"
 image_pattern = "*.png"
 image = ""
@@ -59,7 +59,7 @@ crop_height = 0
 checkpoint = "checkpoints/espcn_x2_df2k/best.pth"
 input_image = "../dataset/test/custom/tananh.png"
 output_dir = "outputs/predict"
-device = "auto"
+device = "mps"
 algorithms = ["bicubic", "nearest"]
 reference_image = ""
 

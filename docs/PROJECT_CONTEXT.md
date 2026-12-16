@@ -15,7 +15,7 @@ Mục tiêu là phóng ảnh ×2 bằng ESPCN trên kênh độ sáng Y và xu�
 
 ## Cấu hình và lệnh
 
-`cpu_threads` ở đầu TOML đặt số luồng tính toán CPU của PyTorch cho `ai.run` (mẫu dùng 4, bỏ khóa để dùng mặc định PyTorch).
+`ai/config.toml` chọn GPU Apple (`mps`) cho train, evaluate, test và predict. Các cấu hình W55 dùng CPU với `cpu_threads = 4`.
 
 - `ai/config.toml` là cấu hình mặc định. Đường dẫn tương đối tính từ thư mục chứa TOML. `[train]` mặc định dùng DF2K HR và bicubic. `[validation]` và `[evaluate]` dùng DIV2K HR (0801–0900, crop 640×480). `[test]` dùng Set5 HR (toàn vùng chẵn). `[predict]`, `[predict.extra_checkpoints]`, `[weights]` và `[quantize]` chọn đầu vào theo tác vụ.
 - Từ gốc repo, dùng Python ≥3.11. Tạo môi trường bằng `python3 -m venv ai/.venv`, rồi chạy `ai/.venv/bin/python -m pip install -r ai/requirements.txt`.
