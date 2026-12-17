@@ -1,0 +1,82 @@
+# W55_5 · Fine-tune ESPCN ×2 từ W55_4 trên video 001 đã trích mỗi 3 giây.
+# Từ gốc dự án: make train CONFIG=ai/config_w55_5.toml
+# Sau đó: make predict CONFIG=ai/config_w55_5.toml. Đường dẫn tính từ ai/.
+cpu_threads = 4                              # Luồng CPU PyTorch. Không điều chỉnh số nhân GPU.
+
+# VideoSR hiện có một video. Chia theo thứ tự thời gian trong cùng thư mục train/HR.
+# Loader chỉ đọc HR và tự tạo LR khi train và validation. Predict dùng cặp LR/HR thật.
+[train]
+device = "mps"                               # GPU Apple.
+images_dir = "../dataset/VideoSR/train/HR"
+image_pattern = "001_*.png"                  # Chỉ video 001.
+max_images = 1550                            # 000001–001550. Giữ riêng phần cuối để đo, không đặt 0.
+patches_per_image = 8                        # 12.400 patch ngẫu nhiên mỗi epoch.
+patch_size = 64                              # HR 64×64 và LR 32×32.
+lr_degradation = "mixed"                     # Trộn bicubic và BSRGAN như W55_4.
+bsrgan_probability = 0.15                    # Giảm từ 30% vì HR đã qua nén video.
+loss = "l1"
+epochs = 12                                  # Tổng số epoch. best.pth có thể giữ nguyên W55_4 nếu PSNR giảm.
+batch_size = 32                              # Giảm xuống 16 nếu thiếu bộ nhớ.
+learning_rate = 0.00001                      # Bắt đầu gần mức cuối của W55_4.
+scheduler_milestones = [6, 10]               # Giảm sau epoch 6 và 10.
+scheduler_gamma = 0.5                        # 1e-5 → 5e-6 → 2.5e-6.
+seed = 42
+output_dir = "checkpoints/w55_5"
+init_weights = "checkpoints/w55_4/best.pth"  # Để trống khi resume.
+resume_from = ""                             # Điền "checkpoints/w55_5/last.pth" để tiếp tục lượt này.
+
+# Chừa 49 ảnh sau đoạn train. Chọn 40 ảnh cách nhau 5 mẫu để chấm PSNR và LPIPS.
+# Nếu đổi video hoặc khoảng lấy mẫu, kiểm tra lại max_images và các mẫu tên bên dưới.
+[validation]
+images_dir = "../dataset/VideoSR/train/HR"
+image_pattern = "001_001[67]?[05].png"       # 001600, 001605, ... đến 001795.
+image = ""
+first_id = 0                                 # Tên có dấu gạch dưới nên lọc bằng image_pattern.
+last_id = 0
+max_images = 0
+crop_width = 0                               # Đo toàn bộ khung 1280×720 với LR bicubic.
+crop_height = 0
+
+[evaluate]                                   # Tùy chọn. Đo lại trên cùng 40 ảnh validation.
+checkpoint = "checkpoints/w55_5/best.pth"
+device = "mps"
+images_dir = "../dataset/VideoSR/train/HR"
+image_pattern = "001_001[67]?[05].png"
+image = ""
+first_id = 0
+last_id = 0
+max_images = 0
+crop_width = 0
+crop_height = 0
+
+[test]                                       # Set5 bicubic để đối chiếu với các lượt W55 trước.
+checkpoint = "checkpoints/w55_5/best.pth"
+device = "mps"
+images_dir = "../dataset/test/Set5_HR"
+image_pattern = "*.png"
+image = ""
+first_id = 0
+last_id = 0
+max_images = 0
+crop_width = 0
+crop_height = 0
+
+[predict]
+checkpoint = "checkpoints/w55_5/best.pth"
+device = "mps"
+# Đổi cùng tên ở cả hai dòng để thử khung khác ngoài tập train và validation.
+input_image = "../dataset/test/custom/videoframe_LR.png"
+reference_image = "../dataset/test/custom/videoframe_HR.png"
+output_dir = "outputs/predict/w55_5"
+algorithms = ["bicubic"]
+
+[predict.extra_checkpoints]
+w55_4 = "checkpoints/w55_4/best.pth"         # So sánh trước và sau fine-tune trên cùng ảnh LR thật.
+df2k_mps = "checkpoints/df2k_mps/best.pth"   # Lượt DF2K 10 epoch đã chạy trước đó.
+
+[weights]
+checkpoint = "checkpoints/w55_5/best.pth"
+
+[quantize]
+checkpoint = "checkpoints/w55_5/best.pth"
+output_file = "../weights/quantized/w55_5_int8.npz"

@@ -1,45 +1,54 @@
+# Cấu hình mặc định cho make train và make predict từ thư mục gốc dự án.
+# Đường dẫn tương đối tính từ ai/. Khi đổi tên lượt chạy, đổi cả các đường dẫn checkpoint bên dưới.
+# device = "mps" dùng GPU Apple. "auto" cho phép dùng CPU nếu GPU không khả dụng.
+cpu_threads = 4                              # Số luồng CPU của PyTorch. Config không chọn được số nhân GPU.
+
 [train]
-images_dir = "../dataset/DF2K/DF2K_train_HR"
-image_pattern = "*"
-max_images = 0
-patches_per_image = 1
-patch_size = 64
-lr_degradation = "bicubic"                   # "bicubic" hoặc "bsrgan"
-epochs = 10
-batch_size = 16
-learning_rate = 0.001
-scheduler_milestones = []
-scheduler_gamma = 0.1
-seed = 42
 device = "mps"
-output_dir = "checkpoints/espcn_x2_df2k"
-init_weights = ""
-resume_from = ""
+images_dir = "../dataset/DF2K/DF2K_train_HR" # Thư mục ảnh HR dùng để train từ đầu.
+image_pattern = "*"                          # Ví dụ "*.png" hoặc "**/*.png" để tìm cả thư mục con.
+max_images = 0                               # 0 lấy hết. Đặt số nhỏ để thử nhanh.
+patches_per_image = 1                        # Số vùng cắt ngẫu nhiên mỗi ảnh trong một epoch.
+patch_size = 64                              # Cạnh patch HR phải chẵn. HR 64×64 tương ứng LR 32×32.
+lr_degradation = "bicubic"                   # Tạo LR từ HR bằng "bicubic", "bsrgan" hoặc "mixed".
+bsrgan_probability = 0.3                     # Chỉ dùng với "mixed". 0.3 tương ứng 30% BSRGAN.
+loss = "mse"                                 # "mse" hoặc "l1".
+epochs = 10                                  # Tổng số epoch, kể cả khi tiếp tục lượt cũ.
+batch_size = 16                              # Số patch mỗi lần cập nhật. Giảm nếu thiếu bộ nhớ.
+learning_rate = 0.001                        # Tốc độ học ban đầu. Khi fine-tune nên dùng giá trị nhỏ hơn.
+scheduler_milestones = []                    # Ví dụ [5, 8] để giảm tốc độ học sau epoch 5 và 8.
+scheduler_gamma = 0.1                        # Hệ số nhân tốc độ học tại mỗi mốc.
+seed = 42                                    # Giữ nguyên để so sánh các lần chạy.
+output_dir = "checkpoints/df2k_mps"           # Thư mục mới để giữ lại checkpoint espcn_x2_df2k cũ.
+init_weights = ""                            # Fine-tune từ best.pth. Để trống cả hai trường để train từ đầu.
+resume_from = ""                             # Tiếp tục từ last.pth khi init_weights trống.
 
+# make train tự chấm sau mỗi epoch và lưu best.pth theo PSNR cao nhất.
+# Dùng 40 ảnh VideoSR ngoài tập DF2K vì máy hiện không còn DIV2K validation.
 [validation]
-images_dir = "../dataset/DIV2K/DIV2K_valid_HR"
-image_pattern = "*.png"
-image = ""
-first_id = 801
-last_id = 900
-max_images = 0
-crop_width = 640
-crop_height = 480
+images_dir = "../dataset/VideoSR/train/HR"
+image_pattern = "001_001[67]?[05].png"       # Ảnh 1600, 1605, ... đến 1795 của video 001.
+image = ""                                   # Điền đường dẫn một ảnh HR để bỏ qua bộ lọc thư mục.
+first_id = 0                                 # 0 tắt lọc theo ID. Chỉ lọc ID với tên ảnh toàn chữ số.
+last_id = 0
+max_images = 0                               # 0 dùng mọi ảnh khớp mẫu.
+crop_width = 0                               # Đặt cả hai bằng 0 để đo toàn ảnh hoặc chọn kích thước chẵn.
+crop_height = 0
 
-[evaluate]
-checkpoint = "../weights/fp32/espcn_x2_best.pth"
+[evaluate]                                   # Tùy chọn. Giữ cùng tập ảnh với validation.
+checkpoint = "checkpoints/df2k_mps/best.pth"
 device = "mps"
-images_dir = "../dataset/DIV2K/DIV2K_valid_HR"
-image_pattern = "*.png"
+images_dir = "../dataset/VideoSR/train/HR"
+image_pattern = "001_001[67]?[05].png"
 image = ""
-first_id = 801
-last_id = 900
+first_id = 0
+last_id = 0
 max_images = 0
-crop_width = 640
-crop_height = 480
+crop_width = 0
+crop_height = 0
 
-[test]
-checkpoint = "checkpoints/espcn_x2_df2k/best.pth"
+[test]                                       # Tùy chọn. Đánh giá riêng trên Set5.
+checkpoint = "checkpoints/df2k_mps/best.pth"
 device = "mps"
 images_dir = "../dataset/test/Set5_HR"
 image_pattern = "*.png"
@@ -51,19 +60,19 @@ crop_width = 0
 crop_height = 0
 
 [predict]
-checkpoint = "checkpoints/espcn_x2_df2k/best.pth"
-input_image = "../dataset/test/custom/tananh.png"
-output_dir = "outputs/predict"
+checkpoint = "checkpoints/df2k_mps/best.pth" # Dùng best.pth của lượt vừa train.
 device = "mps"
-algorithms = ["bicubic", "nearest"]
-reference_image = ""
+input_image = "../dataset/test/custom/tananh.png" # Ảnh LR cần phóng ×2.
+reference_image = ""                         # Ảnh HR cùng khung hình, gấp đôi mỗi chiều. Có thể bỏ trống.
+output_dir = "outputs/predict/df2k_mps"       # Lưu ảnh so sánh và metrics.csv.
+algorithms = ["bicubic", "nearest"]          # Có thể thêm "lanczos" để so sánh.
 
-[predict.extra_checkpoints]
+[predict.extra_checkpoints]                  # Mỗi dòng là một model đối chiếu. Thêm # để tắt.
 espcn_old = "../weights/fp32/espcn_x2_best.pth"
 
 [weights]
-checkpoint = "checkpoints/espcn_x2_df2k/best.pth"
+checkpoint = "checkpoints/df2k_mps/best.pth"
 
 [quantize]
-checkpoint = "checkpoints/espcn_x2_df2k/best.pth"
-output_file = "../weights/quantized/espcn_x2_int8.npz"
+checkpoint = "checkpoints/df2k_mps/best.pth"
+output_file = "../weights/quantized/df2k_mps_int8.npz"

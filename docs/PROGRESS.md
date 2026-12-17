@@ -1,11 +1,11 @@
 # Tiến độ · 17/12/2026
 
-`ai/config.toml` dùng MPS và số luồng CPU mặc định của PyTorch. Cấu hình W55_4 vẫn dùng CPU 4 luồng.
+`ai/config.toml` và W55_5 dùng MPS, CPU PyTorch 4 luồng. W55_4 vẫn dùng CPU 4 luồng.
 
 ## VideoSR và dữ liệu cục bộ
 
-- Đã xóa 900 PNG DIV2K. Còn 3.450 PNG DF2K. Đã giữ `inputimage.png` ở `dataset/test/custom/`. Train và evaluate mặc định thiếu DIV2K validation. Cần cấu hình tập validation độc lập trước khi chạy lại.
-- PyAV 19.1.0 trong `ai/.venv`. Đã thử `make dataset` trên MP4 360p 30 fps và WebM 720p 60 fps tự tạo, xuất cặp tại 0 và 3 giây, chạy lại bỏ qua. Chưa có video thật. Tiếp theo kiểm tra cặp thực trong VideoSR rồi bổ sung loader và đánh giá bằng LR có sẵn.
+- Đã xóa 900 PNG DIV2K, còn 3.450 PNG DF2K. Train và evaluate mặc định đã chuyển validation sang 40 HR VideoSR. Các cấu hình W55_1–4 vẫn cần DIV2K nếu chạy lại validation.
+- PyAV 19.1.0 trong `ai/.venv`. Đã thử `make dataset` trên MP4 360p 30 fps và WebM 720p 60 fps tự tạo, xuất cặp tại 0 và 3 giây, chạy lại bỏ qua. Hiện có ảnh VideoSR video 001. W55_5 dùng 1.550 HR đầu để train, 40 HR từ 001600–001795 để validation; không trùng file. Loader vẫn tự tạo LR, chưa train theo cặp LR/HR có sẵn.
 
 ## Kết quả đã đo trước khi xóa DIV2K
 
@@ -28,6 +28,7 @@ Set5 bicubic đạt 32,33 / 0,1253. W55_4 dẫn PSNR, DF2K cũ dẫn LPIPS (33,0
 
 ## Kiểm chứng và bước tiếp
 
-- M3 đã chạy forward/backward MPS ngoài sandbox. Batch mẫu W55_4 mất 1,35 ms trên MPS và 7,73 ms trên CPU 4 luồng, chưa gồm đọc ảnh và tạo LR. Trong sandbox MPS từng báo không khả dụng. Chưa đo cả epoch trên GPU.
-- Đã thử resume trên 4 ảnh. Lần này đã kiểm tra CSV MSE/L1, đọc 2 TOML đã đổi × 6 tác vụ, chạy thử lệnh Make với `-n` và đối chiếu pixel đầu vào cùng đường dẫn checkpoint với lượt YouTube. Chưa train hay predict lại sau chỉnh sửa. Cấu hình gốc chọn checkpoint khác nhau cho evaluate và test.
-- Bước đề xuất nếu ưu tiên PSNR cho FPGA: xuất W55_4 bằng `make quantize CONFIG=ai/config_w55_4.toml`, nhân kernel INT8 với scale rồi so đầu ra với FP32 trên cùng mẫu. Chưa đo sai số lượng tử hóa, chốt định dạng activation, bias, tích lũy hay xác minh RTL. W55_5 mới là đề xuất.
+- Đã train MPS ngoài sandbox: DF2K MPS đủ 10 epoch, lưu `ai/checkpoints/df2k_mps/`; W55_5 đủ 12 epoch từ W55_4, lưu `ai/checkpoints/w55_5/`. W55_5 best tại epoch 12, validation bicubic 36,4873 dB / LPIPS 0,047459. Đã đối chiếu best với metadata last và xác nhận trọng số khác W55_4.
+- [Báo cáo CPU/GPU](reports/CPU_GPU_ESPCN.md) tổng hợp dữ liệu, thời gian và chất lượng. Thời gian ước tính từ mốc ghi tệp: W55_4 khoảng 35 phút, DF2K MPS 22 phút, W55_5 3 phút; khối lượng train khác nhau, chưa tách tốc độ riêng của GPU. Checkpoint và ảnh đầu ra giữ cục bộ.
+- Đã sửa predict W55_5 từ checkpoint DF2K sang `checkpoints/w55_5/best.pth`, thêm DF2K MPS để đối chiếu. `make predict CONFIG=ai/config_w55_5.toml` chạy thành công trên MPS với `videoframe_LR.png`. Kết quả và bảng tại `ai/outputs/predict/w55_5/videoframe_LR_k2n9dd88/comparison_report.md`. PSNR / SSIM / LPIPS: W55_5 25,9978 / 0,805023 / 0,146496; W55_4 25,9918 / 0,804998 / 0,146364; DF2K MPS 25,8458 / 0,797653 / 0,142289; bicubic 26,1228 / 0,810916 / 0,167104. W55_5 gần như ngang W55_4 trên ảnh này. Chưa đánh giá lại Set5 hay xác nhận đồng bộ cặp YouTube.
+- Tiếp theo: kiểm tra nhiều cặp LR/HR thật cùng khung hình trước khi chọn model cho FPGA. Chưa đo sai số lượng tử hóa, chốt định dạng activation, bias, tích lũy hay xác minh RTL.
