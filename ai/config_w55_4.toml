@@ -59,18 +59,17 @@ crop_height = 0
 
 [predict]
 checkpoint = "checkpoints/w55_4/best.pth"
-input_image = "../dataset/test/custom/lamvlog_LR_540p.png"
+input_image = "../dataset/test/custom/videoframe_LR.png"
 output_dir = "outputs/predict/w55_4"
 device = "cpu"
 algorithms = ["bicubic"]
-reference_image = "../dataset/test/custom/lamvlog_HR.png"
+reference_image = "../dataset/test/custom/videoframe_HR.png"
 
 [predict.extra_checkpoints]
-w55_3 = "checkpoints/w55_3/last.pth"
-w55_2 = "checkpoints/w55_2/best.pth"
+tuantruoc = "checkpoints/espcn_x2_df2k/best.pth"
 w55_1 = "checkpoints/w55_1/best.pth"
-df2k_old = "checkpoints/espcn_x2_df2k/best.pth"
-espcn_old = "../weights/fp32/espcn_x2_best.pth"
+w55_2 = "checkpoints/w55_2/best.pth"
+w55_3 = "checkpoints/w55_3/best.pth"
 
 [weights]
 checkpoint = "checkpoints/w55_4/best.pth"
