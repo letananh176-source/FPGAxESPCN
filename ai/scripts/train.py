@@ -23,7 +23,7 @@ from ai.src.utils.metrics import LPIPSMetric
 from ai.src.utils.runtime import choose_device, load_weights
 
 
-METRICS_FIELDS = ("epoch", "train_mse", "val_psnr", "learning_rate", "val_lpips")
+METRICS_FIELDS = ("epoch", "train_mse", "val_psnr", "val_lpips", "learning_rate")
 
 
 def save_checkpoint(data, path):
