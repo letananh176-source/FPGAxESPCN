@@ -11,6 +11,7 @@ ESPCN phóng ảnh ×2 bằng cách dự đoán kênh độ sáng Y. Bạn chọ
 | `ai/scripts/` | Các lệnh train, evaluate, inference, quantize và tiện ích xem ảnh hoặc trọng số. |
 | `ai/checkpoints/` | Kết quả từng lượt train, gồm checkpoint tốt nhất, checkpoint để train tiếp và lịch sử các epoch. |
 | `ai/outputs/` | Ảnh phóng, ảnh so sánh và số liệu sinh ra khi chạy inference. |
+| `dataset/VideoSR/` | Video LR/HR do bạn cung cấp và các cặp PNG do `make dataset` tạo. |
 | `dataset/DIV2K/`, `dataset/DF2K/`, `dataset/test/` | Dataset huấn luyện, validation và ảnh test. Trong `dataset/test/`, ảnh thử riêng nằm ở `custom/` và ảnh chuẩn nằm ở `Set5_HR/`. |
 | `weights/fp32/`, `weights/quantized/` | Trọng số đã chọn để sử dụng lại và bản xuất sau khi lượng tử hóa. |
 | `fpga/`, `docs/` | Nơi lưu RTL, testbench, mô phỏng, tổng hợp và tài liệu nghiên cứu. |
@@ -46,11 +47,35 @@ Makefile gọi trực tiếp `ai/.venv/bin/python`. Chỉnh `ai/config.toml` đ�
 
 Với môi trường đã có, chạy lại lệnh `pip install -r ai/requirements.txt` bằng Python của dự án để thêm LPIPS. Lần đo đầu tiên tải trọng số AlexNet vào bộ nhớ đệm PyTorch.
 
+### Tạo cặp ảnh VideoSR ×2
+
+Cài các gói trong `ai/requirements.txt` như trên. PyAV dùng FFmpeg để giải mã video. Với mỗi video nguồn, đặt hai phiên bản cùng nội dung, cùng mốc thời gian trong một thư mục riêng. HR phải gấp đôi LR theo cả hai chiều. Có thể dùng MP4, WebM, MKV hoặc MOV và trộn định dạng.
+
+```text
+dataset/VideoSR/raw/
+├── 001/
+│   ├── LR.mp4   (640×360)
+│   └── HR.webm  (1280×720)
+└── 002/
+    ├── LR.mp4
+    └── HR.mp4
+```
+
+Chạy `make dataset` ở gốc dự án. Mặc định lấy mẫu mỗi 3 giây từ cặp khớp đầu tiên. Để chọn khoảng khác ngay từ đầu, dùng `make dataset INTERVAL=5`. Có thể đặt cả thư mục dữ liệu ở nơi khác bằng `make dataset VIDEO_ROOT="/đường/dẫn/VideoSR"`. Thư mục đó cần chứa `raw/`.
+
+- Script ghép PTS theo giây với sai số tối đa 10 ms và tối đa 0,45 chu kỳ của luồng nhanh hơn. Trên ảnh xám 96×54, script bỏ cặp có sai khác tuyệt đối trung bình trên 18/255 và mẫu LR lệch dưới 1/255 so với LR vừa giữ. Đây là bộ lọc sơ bộ, nên kiểm tra trực quan vài cảnh chuyển động.
+- PNG giữ kích thước gốc, ví dụ `train/LR/001_000001.png` và `train/HR/001_000001.png`. Tệp `metadata.csv` ghi ID, tập, hai PTS, sai khác, khoảng lấy mẫu và thông tin nhận diện file nguồn.
+- Ba video hợp lệ đầu tiên theo thứ tự tên thư mục lần lượt vào `train`, `val`, `test`. Các video sau bổ sung theo tỉ lệ mục tiêu 8/1/1 tính theo số video. Giữ mỗi nguồn trong đúng một thư mục để tránh trùng giữa các tập.
+- Khi thêm video, giữ nguyên ID cũ, CSV và các PNG. Chạy lại cùng lệnh để bỏ qua nguồn đã xử lý và giữ cách chia tập. Nếu thay video cũ hoặc đổi khoảng lấy mẫu, tạo bộ riêng với `VIDEO_ROOT` khác.
+
+`make dataset` chỉ chuẩn bị dữ liệu. Bộ đọc train hiện tại vẫn tự tạo LR từ HR. `make train` và `make evaluate` mặc định cần DIV2K validation hoặc một tập HR độc lập được cấu hình lại trong `[validation]` và `[evaluate]`.
+
 ### Các lệnh `make`
 
 | Lệnh | Tác dụng |
 |---|---|
 | `make` hoặc `make help` | Hiển thị danh sách lệnh. |
+| `make dataset` | Tạo VideoSR từ các cặp video trong `dataset/VideoSR/raw/`. |
 | `make train` | Huấn luyện ESPCN theo `[train]` và `[validation]`. Lưu checkpoint và `metrics.csv` vào thư mục `output_dir`. |
 | `make evaluate` | Đo PSNR và LPIPS theo `[evaluate]`, mặc định trên tập validation DIV2K. |
 | `make test` | Đo PSNR và LPIPS theo `[test]`. Mặc định đo mọi ảnh `*.png` trong `dataset/test/Set5_HR`. |

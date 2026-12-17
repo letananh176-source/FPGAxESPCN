@@ -2,7 +2,12 @@
 
 `ai/config.toml` dùng MPS và số luồng CPU mặc định của PyTorch. Cấu hình W55_4 vẫn dùng CPU 4 luồng.
 
-## Kết quả đã đo trong phiên
+## VideoSR và dữ liệu cục bộ
+
+- Đã xóa 900 PNG DIV2K. Còn 3.450 PNG DF2K. Đã giữ `inputimage.png` ở `dataset/test/custom/`. Train và evaluate mặc định thiếu DIV2K validation. Cần cấu hình tập validation độc lập trước khi chạy lại.
+- PyAV 19.1.0 trong `ai/.venv`. Đã thử `make dataset` trên MP4 360p 30 fps và WebM 720p 60 fps tự tạo, xuất cặp tại 0 và 3 giây, chạy lại bỏ qua. Chưa có video thật. Tiếp theo kiểm tra cặp thực trong VideoSR rồi bổ sung loader và đánh giá bằng LR có sẵn.
+
+## Kết quả đã đo trước khi xóa DIV2K
 
 DF2K 3.450 ảnh. PSNR (dB) ↑ / LPIPS ↓. DIV2K và Set5 đều dùng LR bicubic. Đã đối chiếu CSV huấn luyện và đo lại Set5 cho sáu checkpoint. Xem `ai/config_w55_N.toml`, `ai/checkpoints/w55_N/metrics.csv` và báo cáo cục bộ `FPGAxESPCN_W55.md` trên Desktop.
 
