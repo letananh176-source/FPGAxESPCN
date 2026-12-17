@@ -1,6 +1,6 @@
 # Tiến độ · 17/12/2026
 
-Đã push W55 (`88d2b5e`) và cấu hình MPS (`a1481cb`) lên `origin/main`. Bản Git của `ai/config.toml` đặt `cpu_threads = 4`. Bản cục bộ đã bỏ khóa này, vẫn dùng MPS. Khi bàn giao, AGENTS.md và hai tệp bộ nhớ cũng có chỉnh sửa cục bộ.
+`ai/config.toml` dùng MPS và số luồng CPU mặc định của PyTorch. Cấu hình W55_4 vẫn dùng CPU 4 luồng.
 
 ## Kết quả đã đo trong phiên
 
@@ -13,10 +13,16 @@ DF2K 3.450 ảnh. PSNR (dB) ↑ / LPIPS ↓. DIV2K và Set5 đều dùng LR bicu
 | W55_3 | Từ DF2K cũ, BSRGAN, dùng last.pth epoch 3 vì best ở epoch 0 | 27,75 / 0,2470 | 29,86 / 0,1685 |
 | W55_4 | Từ W55_2, L1, 8 patch/ảnh, 30% BSRGAN, 30 epoch | 30,27 / 0,1672 | 33,45 / 0,0903 |
 
-Set5 bicubic đạt 32,33 / 0,1253. W55_4 dẫn PSNR, DF2K cũ dẫn LPIPS (33,02 / 0,0748). Trên cặp YouTube Lâm Vlog, W55_4 chỉ hơn bicubic 0,017 dB. Chưa xác minh hai screenshot trùng frame. Xem `ai/outputs/predict/w55_4/lamvlog_LR_540p_kvoyi2dc/metrics.csv`.
+Set5 bicubic đạt 32,33 / 0,1253. W55_4 dẫn PSNR, DF2K cũ dẫn LPIPS (33,02 / 0,0748).
+
+## YouTube 360p → 720p
+
+- `make predict CONFIG=ai/config_w55_4.toml` dùng `dataset/test/custom/videoframe_{LR,HR}.png` (640×360 và 1280×720). Kết quả cục bộ tại `ai/outputs/predict/w55_4/videoframe_LR_92msl49m/metrics.csv`.
+- PSNR / SSIM / LPIPS của W55_4 (`espcn`) là 25,992 / 0,8050 / 0,1464, bicubic 26,123 / 0,8109 / 0,1671. Vùng phụ đề x=[370,910), y=[480,600) hơn bicubic 0,287 dB. Một số vùng chuyển động khớp hơn khi dịch 1–5 px. Chưa xác nhận đồng bộ tuyệt đối.
+- Tiếp theo, đo nhiều cặp cùng khung hình ở hai mức chất lượng YouTube. Đổi riêng `predict.extra_checkpoints.w55_3` sang `checkpoints/w55_3/last.pth` để so epoch 3. Lượt này dùng `best.pth` epoch 0, cho cùng điểm với `tuantruoc`.
 
 ## Kiểm chứng và bước tiếp
 
 - M3 đã chạy forward/backward MPS ngoài sandbox. Batch mẫu W55_4 mất 1,35 ms trên MPS và 7,73 ms trên CPU 4 luồng, chưa gồm đọc ảnh và tạo LR. Trong sandbox MPS từng báo không khả dụng. Chưa đo cả epoch trên GPU.
-- Đã thử resume trên 4 ảnh. Lúc bàn giao đã kiểm tra 5 TOML × 6 tác vụ và lệnh Make ở chế độ dry-run. Cấu hình gốc chọn checkpoint khác nhau cho evaluate và test. Dùng cùng TOML W55 khi đối chiếu.
+- Đã thử resume trên 4 ảnh. Lần này đã kiểm tra CSV MSE/L1, đọc 2 TOML đã đổi × 6 tác vụ, chạy thử lệnh Make với `-n` và đối chiếu pixel đầu vào cùng đường dẫn checkpoint với lượt YouTube. Chưa train hay predict lại sau chỉnh sửa. Cấu hình gốc chọn checkpoint khác nhau cho evaluate và test.
 - Bước đề xuất nếu ưu tiên PSNR cho FPGA: xuất W55_4 bằng `make quantize CONFIG=ai/config_w55_4.toml`, nhân kernel INT8 với scale rồi so đầu ra với FP32 trên cùng mẫu. Chưa đo sai số lượng tử hóa, chốt định dạng activation, bias, tích lũy hay xác minh RTL. W55_5 mới là đề xuất.

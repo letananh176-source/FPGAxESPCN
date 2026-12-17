@@ -6,7 +6,8 @@ Phóng ảnh ×2 bằng ESPCN trên kênh sáng Y và xuất trọng số cho FP
 
 - **Mô hình** · `ai/src/models/espcn.py` nhận Y chuẩn hóa [0, 1], dạng N×1×H×W. Ba Conv2d 3×3, padding 1, kênh 1→16→8→4. Chỉ hai lớp đầu có ReLU. `PixelShuffle(2)` tạo N×1×2H×2W.
 - **Train** · `ai/src/datasets/div2k.py` cắt patch HR, tạo LR bằng bicubic trên Y hoặc BSRGAN trên RGB rồi lấy Y. `mixed` chọn BSRGAN theo `bsrgan_probability`. `ai/scripts/train.py` dùng Adam, MSE hoặc L1. Trong `ai/checkpoints/`, `best.pth` theo PSNR validation cao nhất, kể cả epoch 0 khi dùng `init_weights`. Để tiếp tục, đặt `resume_from` trỏ tới `last.pth`, xóa giá trị `init_weights` và đặt `epochs` bằng tổng số epoch mong muốn.
-- **Đánh giá** · `ai/src/evaluation.py` tạo LR bicubic từ vùng HR chẵn, đo PSNR trên Y và LPIPS AlexNet trên RGB. `ai/src/inference.py` ghép Y đã phóng với Cb/Cr bicubic. `ai/scripts/inference.py` xuất ảnh so sánh và CSV vào `ai/outputs/`.
+- **Đánh giá** · `ai/src/evaluation.py` tạo LR bicubic từ vùng HR chẵn, đo PSNR trên Y và LPIPS AlexNet trên RGB. `ai/src/inference.py` ghép Y đã phóng với Cb/Cr bicubic.
+- **CSV** · `ai/scripts/train.py` ghi `metrics.csv` theo `METRICS_FIELDS` (epoch, train_mse, val_psnr, val_lpips, learning_rate, thêm train_l1 nếu có). `ai/scripts/inference.py` ghi CSV riêng và `comparison.png` khi predict vào thư mục.
 - **Xuất FPGA** · `ai/scripts/quantize.py` đọc checkpoint FP32, ghi `.npz` vào `weights/quantized/`. Mỗi tensor kernel có một scale FP32. Chia cho scale, làm tròn bằng `np.rint`, giới hạn [−127, 127] rồi ép INT8. Bias vẫn là FP32. Git chỉ có `.gitkeep` trong `fpga/{rtl,tb,sim,syn}/`. Chưa có bộ đọc RTL, luồng số nguyên hoàn chỉnh hay lệnh build FPGA được Git theo dõi.
 
 ## Cấu hình và lệnh từ gốc kho
