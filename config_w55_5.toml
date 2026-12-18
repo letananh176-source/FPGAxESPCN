@@ -1,0 +1,79 @@
+# make train CONFIG=ai/config_w55_4.toml
+# M3 8 nhân: 4 luồng PyTorch trên CPU. Tải thực tế tùy bước xử lý.
+cpu_threads = 4
+
+[train]
+images_dir = "../dataset/DF2K/DF2K_train_HR"
+image_pattern = "*"
+max_images = 0
+patches_per_image = 8
+patch_size = 64
+lr_degradation = "mixed"
+bsrgan_probability = 0.3
+loss = "l1"
+epochs = 30
+batch_size = 16
+learning_rate = 0.0001
+scheduler_milestones = [15, 25]
+scheduler_gamma = 0.3
+seed = 42
+device = "mps"
+output_dir = "checkpoints/w55_4"
+init_weights = "checkpoints/w55_2/best.pth"
+resume_from = ""
+
+[validation]
+images_dir = "../dataset/DIV2K/DIV2K_valid_HR"
+image_pattern = "*.png"
+image = ""
+first_id = 801
+last_id = 900
+max_images = 0
+crop_width = 640
+crop_height = 480
+
+# Chọn checkpoint theo PSNR validation trên DIV2K.
+[evaluate]
+checkpoint = "checkpoints/w55_4/best.pth"
+device = "cpu"
+images_dir = "../dataset/DIV2K/DIV2K_valid_HR"
+image_pattern = "*.png"
+image = ""
+first_id = 801
+last_id = 900
+max_images = 0
+crop_width = 640
+crop_height = 480
+
+[test]
+checkpoint = "checkpoints/w55_4/best.pth"
+device = "cpu"
+images_dir = "../dataset/test/Set5_HR"
+image_pattern = "*.png"
+image = ""
+first_id = 0
+last_id = 0
+max_images = 0
+crop_width = 0
+crop_height = 0
+
+[predict]
+checkpoint = "checkpoints/w55_4/best.pth"
+input_image = "../dataset/test/custom/videoframe_LR.png"
+output_dir = "outputs/predict/w55_4"
+device = "cpu"
+algorithms = ["bicubic"]
+reference_image = "../dataset/test/custom/videoframe_HR.png"
+
+[predict.extra_checkpoints]
+tuantruoc = "checkpoints/espcn_x2_df2k/best.pth"
+w55_1 = "checkpoints/w55_1/best.pth"
+w55_2 = "checkpoints/w55_2/best.pth"
+w55_3 = "checkpoints/w55_3/best.pth"
+
+[weights]
+checkpoint = "checkpoints/w55_4/best.pth"
+
+[quantize]
+checkpoint = "checkpoints/w55_4/best.pth"
+output_file = "../weights/quantized/w55_4_int8.npz"

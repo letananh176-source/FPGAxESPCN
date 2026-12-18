@@ -95,5 +95,5 @@ Dải ID tính cả hai đầu. Đặt cả `first_id` và `last_id` bằng `0` 
 
 | Lệnh | Nhóm | Trường |
 |---|---|---|
-| `make weights` | `[weights]` | `checkpoint` chọn file `.pth` để in trọng số và bias. |
+| `make weights` | `[weights]` | `checkpoint` chọn file `.pth` hoặc `.npz` để in trọng số, bias và scale nếu có. |
 | `make quantize` | `[quantize]` | `checkpoint` chọn trọng số nguồn. `output_file` chọn file `.npz` chứa kernel INT8, hệ số và bias FP32. |

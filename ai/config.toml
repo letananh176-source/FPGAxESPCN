@@ -71,8 +71,8 @@ algorithms = ["bicubic", "nearest"]          # Có thể thêm "lanczos" để s
 espcn_old = "../weights/fp32/espcn_x2_best.pth"
 
 [weights]
-checkpoint = "checkpoints/df2k_mps/best.pth"
+checkpoint = "../weights/quantized/w55_5.npz"
 
 [quantize]
-checkpoint = "checkpoints/df2k_mps/best.pth"
-output_file = "../weights/quantized/df2k_mps_int8.npz"
+checkpoint = "checkpoints/w55_5/best.pth"
+output_file = "../weights/quantized/w55_5.npz"
